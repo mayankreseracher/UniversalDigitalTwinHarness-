@@ -27,3 +27,6 @@ jobs:
 
       - name: Run Universal Digital Twin Harness CLI
         run: python -m harness.runner --all --format markdown
+
+      - name: Verify Interactive Shell & AI Orchestra CLI
+        run: python -m harness.shell -c "orchestra run"

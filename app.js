@@ -33,9 +33,13 @@
     gizmoEnabled: false,
     harnessVisible: true,
     activeGripperState: 0,
+    isEstopActive: false,
     workpieceState: 'IDLE_ON_CONVEYOR', // IDLE_ON_CONVEYOR | GRASPED | FREE_FALL | PLACED_IN_BIN
     workpieceVel: { x: 0, y: 0, z: 0 },
     lastHarnessReport: null,
+    lastOrchestraReport: null,
+    terminalHistory: [],
+    terminalHistoryIdx: -1,
     depthOverlay: true,
     feaHeatmapActive: false,
     logs: [],
@@ -305,7 +309,24 @@
     toastContainer: document.getElementById('toastContainer'),
     ideExecuteBtn: document.getElementById('ideExecuteBtn'),
     ideTerminalOutput: document.getElementById('ideTerminalOutput'),
-    viewIde: document.getElementById('viewIde')
+    viewIde: document.getElementById('viewIde'),
+    quickRunOrchestraBtn: document.getElementById('quickRunOrchestraBtn'),
+    eStopStatusVal: document.getElementById('eStopStatusVal'),
+    rosTopicsTableBody: document.getElementById('rosTopicsTableBody'),
+    terminalCmdForm: document.getElementById('terminalCmdForm'),
+    terminalCmdInput: document.getElementById('terminalCmdInput'),
+    terminalRunBtn: document.getElementById('terminalRunBtn'),
+    runOrchestraBtn: document.getElementById('runOrchestraBtn'),
+    autoHealOrchestraBtn: document.getElementById('autoHealOrchestraBtn'),
+    injectFaultDemoBtn: document.getElementById('injectFaultDemoBtn'),
+    orchestraMissionInput: document.getElementById('orchestraMissionInput'),
+    orchestraStatusBadge: document.getElementById('orchestraStatusBadge'),
+    orchestraHarnessVal: document.getElementById('orchestraHarnessVal'),
+    orchestraDurationVal: document.getElementById('orchestraDurationVal'),
+    orchestraVerdictText: document.getElementById('orchestraVerdictText'),
+    orchestraStageGrid: document.getElementById('orchestraStageGrid'),
+    orchestraBusStream: document.getElementById('orchestraBusStream'),
+    orchestraHealSummary: document.getElementById('orchestraHealSummary')
   };
 
   // =========================================================================
@@ -2951,10 +2972,29 @@
     });
 
     dom.eStopBtn.addEventListener('click', () => {
-      state.isPlaying = false;
-      dom.playIcon.className = 'fa-solid fa-play';
-      addWazuhLog('ERROR', 4001, 'SAFETY_INTERLOCK', 'Emergency Stop triggered by operator! Actuation halted.');
-      showToast("EMERGENCY STOP TRIGGERED: Actuators interlocked.");
+      state.isEstopActive = !state.isEstopActive;
+      if (state.isEstopActive) {
+        state.isPlaying = false;
+        dom.playIcon.className = 'fa-solid fa-play';
+        dom.eStopBtn.querySelector('span').textContent = 'RESET SAFETY INTERLOCK';
+        if (dom.eStopStatusVal) {
+          dom.eStopStatusVal.textContent = 'TRIPPED';
+          dom.eStopStatusVal.className = 'sec-val red';
+          dom.eStopStatusVal.style.color = '#ef4444';
+        }
+        addWazuhLog('ERROR', 4001, 'SAFETY_INTERLOCK', 'Emergency Stop triggered by operator! Actuation halted.');
+        showToast("EMERGENCY STOP TRIGGERED: Actuators interlocked.");
+      } else {
+        dom.eStopBtn.querySelector('span').textContent = 'EMERGENCY STOP (SAFETY INTERLOCK)';
+        if (dom.eStopStatusVal) {
+          dom.eStopStatusVal.textContent = 'ARMED';
+          dom.eStopStatusVal.className = 'sec-val green';
+          dom.eStopStatusVal.style.color = '';
+        }
+        addWazuhLog('INFO', 4002, 'SAFETY_INTERLOCK', 'Emergency Stop reset. Safety interlock re-armed.');
+        showToast("Safety Interlock ARMED.");
+      }
+      refreshRos2TopicsFromState();
     });
 
     dom.recordWaypointBtn.addEventListener('click', () => {
@@ -3095,6 +3135,7 @@
         renderKinematicHierarchyTree();
         showToast("Recalculated parallel-axis inertia tensors for all links!");
         addWazuhLog('INFO', 2005, 'KINEMATICS', "Recalculated full mass-inertia matrix.");
+        runDigitalTwinHarness(false);
       });
     }
 
@@ -3132,6 +3173,7 @@
         addWazuhLog('INFO', 3001, 'PHYSICS_RIGID_BODY', `Physics parameters updated: Gravity=${grav}, Friction=${frict}, Damping=${damp}`);
         
         stepAnalyticalPhysics(0.016);
+        runDigitalTwinHarness(false);
       });
     }
 
@@ -3371,7 +3413,11 @@
             const furyResp = await fetch('/api/physics/fury_simulate', {
               method: 'POST',
               headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({ machine_name: state.machineData?.machine_name || 'Active Twin' })
+              body: JSON.stringify({
+                machine_name: state.machineData?.machine_name || 'Active Twin',
+                machine_data: state.machineData,
+                payload_kg: parseFloat(dom.payloadSlider?.value || 2.5)
+              })
             });
             const furyData = await furyResp.json();
             dom.ideTerminalOutput.innerHTML += `\n<span style="color:#a855f7;">[FURY PHYSICS] ${escapeHtml(furyData.message)} | Max Stress: ${escapeHtml(furyData.max_stress_mpa)} MPa | Status: ${escapeHtml((furyData.status || '').toUpperCase())}</span>`;
@@ -3419,6 +3465,86 @@
         runDigitalTwinHarness(true);
       });
     }
+    if (dom.quickRunOrchestraBtn) {
+      dom.quickRunOrchestraBtn.addEventListener('click', () => {
+        runOrchestraSession('rehearsal', true);
+      });
+    }
+    if (dom.runOrchestraBtn) {
+      dom.runOrchestraBtn.addEventListener('click', () => {
+        runOrchestraSession('rehearsal', false);
+      });
+    }
+    if (dom.autoHealOrchestraBtn) {
+      dom.autoHealOrchestraBtn.addEventListener('click', () => {
+        runOrchestraSession('auto_heal', false);
+      });
+    }
+    if (dom.injectFaultDemoBtn) {
+      dom.injectFaultDemoBtn.addEventListener('click', () => {
+        executeTerminalCmd('inject-fault breach', false);
+        showToast('Injected +18° joint breach! Click "Conduct & Auto-Heal" to repair.');
+      });
+    }
+
+    // Pipeline status ribbon click shortcuts into Orchestra view
+    ['nodeGemini', 'nodeHunyuan', 'nodeCRI', 'nodeGazebo', 'nodeWebGL'].forEach(nodeId => {
+      const nodeEl = document.getElementById(nodeId);
+      if (nodeEl) {
+        nodeEl.style.cursor = 'pointer';
+        nodeEl.title = 'Click to open Multi-Agent Orchestra Coordinator';
+        nodeEl.addEventListener('click', () => switchWorkspaceView('orchestra'));
+      }
+    });
+
+    // Interactive Engineering Terminal Command Shell
+    if (dom.terminalCmdForm && dom.terminalCmdInput) {
+      const knownCmds = [
+        'help', 'status', 'presets', 'load palletizer_6dof', 'load gantry_cnc_3axis',
+        'load quadruped_walker', 'load scara_cell', 'load hexacopter_drone',
+        'harness run', 'check tree', 'check traj', 'check dynamics', 'probe all',
+        'physics set --payload 5.0', 'joints', 'inertia recalc', 'ros topics',
+        'export urdf', 'export sdf', 'export json', 'inject-fault breach',
+        'inject-fault overload', 'orchestra run', 'orchestra heal', 'clear'
+      ];
+      dom.terminalCmdForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cmd = dom.terminalCmdInput.value.trim();
+        if (!cmd) return;
+        dom.terminalCmdInput.value = '';
+        executeTerminalCmd(cmd, true);
+      });
+      dom.terminalCmdInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (state.terminalHistory.length === 0) return;
+          if (state.terminalHistoryIdx < 0) state.terminalHistoryIdx = state.terminalHistory.length - 1;
+          else state.terminalHistoryIdx = Math.max(0, state.terminalHistoryIdx - 1);
+          dom.terminalCmdInput.value = state.terminalHistory[state.terminalHistoryIdx] || '';
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (state.terminalHistoryIdx < 0) return;
+          state.terminalHistoryIdx++;
+          if (state.terminalHistoryIdx >= state.terminalHistory.length) {
+            state.terminalHistoryIdx = -1;
+            dom.terminalCmdInput.value = '';
+          } else {
+            dom.terminalCmdInput.value = state.terminalHistory[state.terminalHistoryIdx] || '';
+          }
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          const cur = dom.terminalCmdInput.value.toLowerCase();
+          const match = knownCmds.find(c => c.startsWith(cur) && c !== cur);
+          if (match) dom.terminalCmdInput.value = match;
+        }
+      });
+    }
+    document.querySelectorAll('.term-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.cmd;
+        if (cmd) executeTerminalCmd(cmd, true);
+      });
+    });
     if (dom.runHarnessSuiteBtn) {
       dom.runHarnessSuiteBtn.addEventListener('click', () => {
         runDigitalTwinHarness(false);
@@ -3754,11 +3880,317 @@
 
     state.lastHarnessReport = report;
     renderHarnessReport(report);
+    refreshRos2TopicsFromState(report.ros2_topics);
     const s = report.summary || {};
     const overall = (report.overall_status || 'PASS').toUpperCase();
     const level = overall === 'FAIL' ? 'ERROR' : (overall === 'WARN' ? 'WARN' : 'INFO');
     addWazuhLog(level, 5001, 'TEST_HARNESS', `Verification Suite ${overall}: ${s.passed ?? 0}/${s.checks_total ?? 4} passed (Peak Torque ${s.peak_torque_pct ?? '--'}%).`);
     showToast(`Test Harness ${overall}: ${s.passed ?? 0}/${s.checks_total ?? 4} checks passed.`);
+  }
+
+  // =========================================================================
+  // LIVE ROS 2 BRIDGE, INTERACTIVE TERMINAL & MULTI-AGENT ORCHESTRA CLIENT
+  // =========================================================================
+  function renderRos2Topics(topics) {
+    if (!dom.rosTopicsTableBody || !Array.isArray(topics)) return;
+    dom.rosTopicsTableBody.innerHTML = topics.map(t => {
+      const st = (t.status || 'READY').toUpperCase();
+      const cls = (st.includes('FAIL') || st === 'TRIPPED' || st === 'HALTED')
+        ? 'text-red'
+        : (st.includes('WARN') || st === 'DISCORDANT' ? 'text-amber' : 'text-green');
+      return `<tr>
+        <td class="text-cyan">${escapeHtml(t.topic)}</td>
+        <td>${escapeHtml(t.msg_type)}</td>
+        <td>${escapeHtml(t.rate)}</td>
+        <td class="${cls}">${escapeHtml(st)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function refreshRos2TopicsFromState(serverTopics = null) {
+    if (Array.isArray(serverTopics)) {
+      renderRos2Topics(serverTopics);
+      return;
+    }
+    const hStatus = state.lastHarnessReport?.overall_status || 'READY';
+    const hSum = state.lastHarnessReport?.summary || {};
+    const oStatus = state.lastOrchestraReport?.overall_status || 'IDLE';
+    const urdfLen = state.machineData ? generateURDFXML().length : 0;
+    const tripped = state.isEstopActive || hStatus === 'FAIL';
+    renderRos2Topics([
+      { topic: '/joint_states', msg_type: 'sensor_msgs/JointState', rate: state.isEstopActive ? '0.0 (E-STOP)' : '500.0', status: state.isEstopActive ? 'HALTED' : 'PUBLISHING' },
+      { topic: '/robot_description', msg_type: 'std_msgs/String (URDF)', rate: `${urdfLen} B`, status: hStatus === 'PASS' ? 'VALIDATED' : 'READY' },
+      { topic: '/harness/verification_report', msg_type: 'std_msgs/String (JSON)', rate: '1.0', status: state.lastHarnessReport ? `${hStatus} (${hSum.passed ?? 0}/${hSum.checks_total ?? 4})` : 'STANDBY' },
+      { topic: '/orchestra/conductor_cue', msg_type: 'std_msgs/String (Bus)', rate: '10.0', status: oStatus },
+      { topic: '/camera/depth/image_raw', msg_type: 'sensor_msgs/Image', rate: '60.0', status: 'STREAMING' },
+      { topic: '/wazuh/safety_interlock', msg_type: 'std_msgs/Bool', rate: '1000.0', status: tripped ? 'TRIPPED' : 'ARMED' }
+    ]);
+  }
+
+  function appendTerminalOutput(text, color = '#a7f3d0') {
+    if (!dom.ideTerminalOutput) return;
+    dom.ideTerminalOutput.innerHTML += `\n<span style="color:${color};">${escapeHtml(text)}</span>`;
+    dom.ideTerminalOutput.scrollTop = dom.ideTerminalOutput.scrollHeight;
+  }
+
+  function applyTerminalUiActions(actions) {
+    if (!Array.isArray(actions)) return;
+    actions.forEach(act => {
+      if (act.type === 'clear_terminal' && dom.ideTerminalOutput) {
+        dom.ideTerminalOutput.textContent = 'Terminal cleared.';
+      } else if (act.type === 'load_preset' && act.preset) {
+        loadPreset(act.preset);
+      } else if (act.type === 'update_machine_data' && act.machine_data) {
+        spawnKinematicAssembly(act.machine_data);
+      } else if (act.type === 'update_harness_report' && act.report) {
+        state.lastHarnessReport = act.report;
+        renderHarnessReport(act.report);
+      } else if (act.type === 'update_orchestra_report' && act.report) {
+        state.lastOrchestraReport = act.report;
+        renderOrchestraReport(act.report);
+      } else if (act.type === 'update_ros_topics' && act.topics) {
+        renderRos2Topics(act.topics);
+      } else if (act.type === 'sync_physics' && act.physics) {
+        const p = act.physics;
+        if (p.gravity !== undefined) {
+          state.physics.gravity = p.gravity;
+          if (dom.simGravityInput) dom.simGravityInput.value = p.gravity;
+          if (physicsWorld && RAPIER) {
+            try { physicsWorld.gravity = { x: 0.0, y: p.gravity, z: 0.0 }; } catch (e) {}
+          }
+        }
+        if (p.friction !== undefined) {
+          state.physics.friction = p.friction;
+          if (dom.simFrictionInput) dom.simFrictionInput.value = p.friction;
+        }
+        if (p.damping !== undefined) {
+          state.physics.damping = p.damping;
+          if (dom.simDampingInput) dom.simDampingInput.value = p.damping;
+        }
+        if (p.payload_kg !== undefined && dom.payloadSlider && dom.payloadVal) {
+          dom.payloadSlider.value = p.payload_kg;
+          dom.payloadVal.textContent = p.payload_kg;
+        }
+        if (p.speed_mms !== undefined && dom.speedSlider && dom.speedVal) {
+          dom.speedSlider.value = p.speed_mms;
+          dom.speedVal.textContent = p.speed_mms;
+          state.playbackSpeed = p.speed_mms / 350.0;
+        }
+      } else if (act.type === 'set_joint' && act.joint_name) {
+        setJointValue(act.joint_name, Number(act.value || 0), true);
+        const slider = document.getElementById(`slider_${act.joint_name}`);
+        if (slider) slider.value = Number(act.value || 0);
+      } else if (act.type === 'show_export' && act.format) {
+        updateExportCodePreview(act.format);
+      }
+    });
+  }
+
+  async function executeTerminalCmd(cmdStr, echoPrompt = true) {
+    const clean = (cmdStr || '').trim();
+    if (!clean) return;
+    if (echoPrompt) {
+      state.terminalHistory.push(clean);
+      if (state.terminalHistory.length > 50) state.terminalHistory.shift();
+      state.terminalHistoryIdx = -1;
+      appendTerminalOutput(`twin@harness:~$ ${clean}`, '#38bdf8');
+    }
+
+    if (clean.toLowerCase() === 'clear') {
+      if (dom.ideTerminalOutput) dom.ideTerminalOutput.textContent = 'Terminal cleared.';
+      return;
+    }
+
+    try {
+      const resp = await fetch('/api/terminal/exec', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          command: clean,
+          machine_data: state.machineData,
+          physics: {
+            gravity: state.physics.gravity,
+            friction: state.physics.friction,
+            damping: state.physics.damping,
+            payload_kg: parseFloat(dom.payloadSlider?.value || 2.5),
+            speed_mms: parseFloat(dom.speedSlider?.value || 350)
+          },
+          joint_values: state.jointValues,
+          gemini_api_key: state.config.geminiKey
+        })
+      });
+      if (resp.ok) {
+        const res = await resp.json();
+        const color = res.status === 'error' ? '#f87171' : '#a7f3d0';
+        if (res.output) appendTerminalOutput(res.output, color);
+        if (res.ui_actions) applyTerminalUiActions(res.ui_actions);
+        addWazuhLog(res.status === 'error' ? 'WARN' : 'INFO', 6010, 'ENG_TERMINAL', `$ ${clean}`);
+        return;
+      }
+    } catch (e) {
+      // Offline local fallback when file:// opened without ui_server.py
+    }
+
+    const low = clean.toLowerCase();
+    if (low === 'help') {
+      appendTerminalOutput('Offline Terminal Commands: status, harness run, orchestra run, clear');
+    } else if (low === 'status') {
+      appendTerminalOutput(`Active Twin: ${state.machineData?.machine_name || 'None'} | Peak Stress: ${state.physics.peakStressPct}%`);
+    } else if (low.startsWith('harness')) {
+      const rep = computeLocalHarnessFallback(state.machineData, { payload_overload: true, joint_limit_breach: true }, parseFloat(dom.payloadSlider?.value || 2.5));
+      state.lastHarnessReport = rep;
+      renderHarnessReport(rep);
+      appendTerminalOutput(`[OFFLINE HARNESS] ${rep.overall_status} (${rep.summary.passed}/${rep.summary.checks_total} PASS)`);
+    } else {
+      appendTerminalOutput('Start ui_server.py (`python ui_server.py`) for full Python shell, ROS 2 & Orchestra backend.', '#f59e0b');
+    }
+  }
+
+  function renderOrchestraReport(report) {
+    if (!report) return;
+    const hStatus = (report.overall_status || 'HARMONIZED').toUpperCase();
+    if (dom.orchestraStatusBadge) {
+      dom.orchestraStatusBadge.textContent = hStatus;
+      dom.orchestraStatusBadge.className = hStatus === 'HARMONIZED' ? 'badge-pass' : (hStatus === 'DISCORDANT' ? 'badge-warn' : 'badge-fail');
+    }
+    const hSum = report.harness_report?.summary || {};
+    if (dom.orchestraHarnessVal) {
+      dom.orchestraHarnessVal.textContent = `${hSum.passed ?? 0} / ${hSum.checks_total ?? 4} ${report.harness_status || 'PASS'}`;
+    }
+    if (dom.orchestraDurationVal) {
+      dom.orchestraDurationVal.textContent = `${report.duration_ms ?? 0} ms`;
+    }
+    if (dom.orchestraVerdictText) {
+      dom.orchestraVerdictText.textContent = report.conductor_verdict || '';
+    }
+
+    // Update each of the 5 orchestra chairs
+    if (dom.orchestraStageGrid && Array.isArray(report.movements)) {
+      report.movements.forEach(m => {
+        const chair = dom.orchestraStageGrid.querySelector(`.orchestra-chair[data-agent="${m.agent_id}"]`);
+        if (!chair) return;
+        const st = (m.status || 'PASS').toUpperCase();
+        chair.classList.remove('performing', 'chair-warn', 'chair-fail');
+        if (st === 'FAIL') chair.classList.add('chair-fail');
+        else if (st === 'WARN') chair.classList.add('chair-warn');
+
+        const badge = chair.querySelector('.chair-badge');
+        if (badge) {
+          badge.textContent = `${st} (${m.duration_ms ?? 0}ms)`;
+          badge.className = `chair-badge ${st === 'PASS' ? 'badge-pass' : (st === 'WARN' ? 'badge-warn' : 'badge-fail')}`;
+        }
+        const msgEl = chair.querySelector('.chair-msg');
+        if (msgEl) msgEl.textContent = m.summary || '';
+      });
+    }
+
+    // Update inter-agent message bus
+    if (dom.orchestraBusStream && Array.isArray(report.agent_bus)) {
+      dom.orchestraBusStream.innerHTML = report.agent_bus.map(b => `
+        <div class="bus-cue-row">
+          <span class="text-cyan">${escapeHtml(b.sender)}</span>
+          <span style="color:var(--text-dim);">&rarr; ${escapeHtml(b.recipient)}</span>
+          <strong style="color:#f59e0b;margin-left:6px;">[${escapeHtml(b.cue)}]</strong>
+          <div style="color:var(--text-main);margin-top:2px;">${escapeHtml(b.detail)}</div>
+        </div>
+      `).join('');
+    }
+
+    // Update auto-heal summary & ROS 2 / Harness links
+    if (dom.orchestraHealSummary) {
+      const changes = report.healed_changes || [];
+      if (changes.length > 0) {
+        dom.orchestraHealSummary.innerHTML = changes.map(c =>
+          `<div class="bus-cue-row" style="border-color:rgba(16,185,129,0.4);"><span class="badge-pass">+ HEALED</span> ${escapeHtml(c)}</div>`
+        ).join('');
+      } else {
+        dom.orchestraHealSummary.innerHTML = `<div class="bus-cue-row"><span class="badge-pass">OK</span> Envelope compliant. Zero corrective overrides required (${escapeHtml(report.harness_report?.summary?.fault_probes_passed || '4/4')} fault probes passed).</div>`;
+      }
+    }
+
+    // Reflect Maestro status into the header Gemini pill
+    if (dom.geminiStatusText) {
+      dom.geminiStatusText.textContent = `ORCHESTRA: ${hStatus}`;
+      dom.geminiStatusText.className = `status-val ${hStatus === 'HARMONIZED' ? 'text-green' : (hStatus === 'DISCORDANT' ? 'text-amber' : 'text-red')}`;
+    }
+  }
+
+  async function runOrchestraSession(mode = 'rehearsal', switchToView = false) {
+    if (!state.machineData) return;
+    if (switchToView) switchWorkspaceView('orchestra');
+
+    if (dom.orchestraStageGrid) {
+      dom.orchestraStageGrid.querySelectorAll('.orchestra-chair').forEach(c => {
+        c.classList.remove('chair-warn', 'chair-fail');
+        c.classList.add('performing');
+      });
+    }
+
+    const mission = dom.orchestraMissionInput?.value?.trim() || 'Verify kinematic envelope, dynamics torque, fault interlocks, and ROS 2 sync';
+    const payloadKg = parseFloat(dom.payloadSlider?.value || 2.5);
+    const speedMms = parseFloat(dom.speedSlider?.value || 350);
+    const gravity = Math.abs(state.physics.gravity || -9.81);
+    const dampingScale = Math.max(0.1, (state.physics.damping || 0.45) / 0.45);
+
+    let report = null;
+    try {
+      const resp = await fetch('/api/orchestra/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          machine_data: state.machineData,
+          mission,
+          mode,
+          payload_kg: payloadKg,
+          speed_mms: speedMms,
+          gravity,
+          damping_scale: dampingScale,
+          joint_values: state.jointValues,
+          gemini_api_key: state.config.geminiKey
+        })
+      });
+      if (resp.ok) {
+        report = await resp.json();
+      }
+    } catch (e) { /* offline fallback handled below */ }
+
+    if (!report) {
+      const hRep = computeLocalHarnessFallback(state.machineData, { payload_overload: true, joint_limit_breach: true, estop_interlock: true, sensor_blackout: true }, payloadKg);
+      report = {
+        overall_status: hRep.overall_status === 'PASS' ? 'HARMONIZED' : 'DISCORDANT',
+        harness_status: hRep.overall_status,
+        duration_ms: 4.2,
+        conductor_verdict: `Offline Ensemble Verdict: ${hRep.overall_status} (${hRep.summary.passed}/${hRep.summary.checks_total} checks)`,
+        movements: [
+          { agent_id: 'conductor', status: 'PASS', duration_ms: 0.4, summary: mission },
+          { agent_id: 'kinematics', status: hRep.results.trajectory_continuity.status, duration_ms: 1.1, summary: `Min Margin ${hRep.summary.min_joint_margin_pct}%` },
+          { agent_id: 'physics', status: hRep.results.dynamics_and_iso_safety.status, duration_ms: 1.2, summary: `Peak Torque ${hRep.summary.peak_torque_pct}%` },
+          { agent_id: 'safety', status: hRep.results.fault_injection_resilience.status, duration_ms: 0.9, summary: 'Fault probes verified offline' },
+          { agent_id: 'toolchain', status: 'PASS', duration_ms: 0.6, summary: 'URDF & ROS 2 ready offline' }
+        ],
+        agent_bus: [{ sender: 'Maestro Conductor', recipient: 'Ensemble', cue: 'OFFLINE_PASS', detail: 'Executed local browser orchestra evaluation.' }],
+        harness_report: hRep,
+        healed_changes: []
+      };
+    }
+
+    state.lastOrchestraReport = report;
+    if (report.harness_report) {
+      state.lastHarnessReport = report.harness_report;
+      renderHarnessReport(report.harness_report);
+    }
+    if (report.healed_machine_data) {
+      spawnKinematicAssembly(report.healed_machine_data);
+    }
+    if (report.healed_payload_kg !== undefined && dom.payloadSlider && dom.payloadVal && Number(dom.payloadSlider.value) !== report.healed_payload_kg) {
+      dom.payloadSlider.value = report.healed_payload_kg;
+      dom.payloadVal.textContent = report.healed_payload_kg;
+    }
+
+    renderOrchestraReport(report);
+    refreshRos2TopicsFromState(report.ros2_topics);
+    addWazuhLog(report.harness_status === 'PASS' ? 'INFO' : 'WARN', 7101, 'ORCHESTRA', report.conductor_verdict);
+    showToast(`Orchestra ${report.overall_status}: ${report.harness_report?.summary?.passed ?? 4}/${report.harness_report?.summary?.checks_total ?? 4} passed.`);
   }
 
   function parseSdgCsvLocally(csvText, machineData) {

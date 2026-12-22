@@ -172,6 +172,44 @@ class TestDigitalTwinHTTPServer(unittest.TestCase):
                 text = f.read()
             self.assertNotIn("Alex Morgan", text, f"Personal placeholder left in {fname}")
 
+    def test_orchestra_terminal_and_engineering_endpoints(self):
+        status, _, orch = self._request(
+            "POST",
+            "/api/orchestra/run",
+            {"preset": "palletizer_6dof", "mission": "Full HTTP Orchestra Check", "mode": "rehearsal"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(orch["overall_status"], "HARMONIZED")
+        self.assertEqual(len(orch["movements"]), 5)
+
+        st_code, _, st_data = self._request("GET", "/api/orchestra/status")
+        self.assertEqual(st_code, 200)
+        self.assertIn("ros2_topics", st_data)
+
+        ros_code, _, ros_data = self._request("GET", "/api/ros/topics")
+        self.assertEqual(ros_code, 200)
+        topic_names = {t["topic"] for t in ros_data["topics"]}
+        self.assertIn("/orchestra/conductor_cue", topic_names)
+        self.assertIn("/harness/verification_report", topic_names)
+
+        t_code, _, t_res = self._request("POST", "/api/terminal/exec", {"command": "harness run"})
+        self.assertEqual(t_code, 200)
+        self.assertEqual(t_res["status"], "ok")
+        self.assertEqual(t_res["harness_report"]["overall_status"], "PASS")
+
+        shell_inj_code, _, inj_res = self._request("POST", "/api/terminal/exec", {"command": "rm -rf /"})
+        self.assertEqual(shell_inj_code, 200)
+        self.assertEqual(inj_res["status"], "error")
+
+        exp_code, _, exp_res = self._request(
+            "POST",
+            "/api/engineering/export",
+            {"preset": "palletizer_6dof", "format": "urdf"},
+        )
+        self.assertEqual(exp_code, 200)
+        self.assertEqual(exp_res["harness_status"], "PASS")
+        self.assertIn("<robot", exp_res["content"])
+
 
 if __name__ == "__main__":
     unittest.main()

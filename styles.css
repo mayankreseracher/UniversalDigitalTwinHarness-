@@ -1462,3 +1462,143 @@ body.scada-theme {
 .badge-pass { color: #10b981; font-weight: 700; }
 .badge-warn { color: #f59e0b; font-weight: 700; }
 .badge-fail { color: #ef4444; font-weight: 700; }
+
+/* ==========================================================================
+   INTERACTIVE HARNESS TERMINAL & AI AGENT ORCHESTRA
+   ========================================================================== */
+.terminal-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border-top: 1px solid var(--border-dim);
+}
+.term-quick-btn {
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  color: var(--cyan-primary);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.term-quick-btn:hover {
+  background: rgba(0, 240, 255, 0.2);
+  border-color: var(--cyan-primary);
+}
+.terminal-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #0b1120;
+  border-top: 1px solid #334155;
+}
+.terminal-prompt {
+  color: #10b981;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.terminal-cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.orchestra-mission-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.orchestra-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+.orchestra-chair {
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.orchestra-chair.performing {
+  border-color: var(--cyan-primary);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+}
+.orchestra-chair.chair-fail {
+  border-color: #ef4444;
+}
+.orchestra-chair.chair-warn {
+  border-color: #f59e0b;
+}
+.chair-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-main);
+}
+.chair-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0, 240, 255, 0.14);
+  color: var(--cyan-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+.chair-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.chair-role {
+  font-size: 10px;
+  color: var(--cyan-primary);
+  font-family: var(--font-mono);
+}
+.chair-msg {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+.orchestra-details-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 180px;
+}
+.orchestra-bus-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.bus-cue-row {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 6px 8px;
+}

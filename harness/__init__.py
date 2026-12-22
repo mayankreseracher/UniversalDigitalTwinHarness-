@@ -1,7 +1,7 @@
 """
 Universal Digital Twin Harness (UDTH)
-Verification, fault-injection, trajectory ingestion, and safety auditing framework
-for arbitrary multi-DoF industrial digital twins.
+Verification, fault-injection, trajectory ingestion, multi-agent orchestra,
+interactive shell, and engineering exporters for multi-DoF industrial twins.
 """
 
 from .presets import MACHINE_PRESETS, get_preset
@@ -14,6 +14,15 @@ from .validators import (
     run_full_harness,
     format_markdown_report,
 )
+from .engineering import (
+    build_ros2_topic_snapshot,
+    compute_kinematic_health,
+    export_sdf_xml,
+    export_urdf_xml,
+    recalculate_inertia_tensors,
+    validate_and_export,
+)
+from .orchestra import run_orchestra
 
 __all__ = [
     "MACHINE_PRESETS",
@@ -26,5 +35,12 @@ __all__ = [
     "run_fault_injection_suite",
     "run_full_harness",
     "format_markdown_report",
+    "build_ros2_topic_snapshot",
+    "compute_kinematic_health",
+    "export_sdf_xml",
+    "export_urdf_xml",
+    "recalculate_inertia_tensors",
+    "validate_and_export",
+    "run_orchestra",
 ]
-__version__ = "2.0.0"
+__version__ = "2.1.0"

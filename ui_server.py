@@ -30,9 +30,23 @@ WORKSPACE_DIR = os.path.dirname(os.path.abspath(__file__))
 if WORKSPACE_DIR not in sys.path:
     sys.path.insert(0, WORKSPACE_DIR)
 
+from harness.engineering import (
+    build_ros2_topic_snapshot,
+    compute_kinematic_health,
+    validate_and_export,
+)
 from harness.importers import parse_sdg_csv_trajectory, validate_twin_schema
+from harness.orchestra import run_orchestra
 from harness.presets import MACHINE_PRESETS
+from harness.shell import execute_terminal_command
 from harness.validators import run_full_harness
+
+LIVE_ENGINEERING_STATE: Dict[str, Any] = {
+    "last_harness_report": None,
+    "last_orchestra_report": None,
+    "ros2_topics": build_ros2_topic_snapshot(MACHINE_PRESETS["palletizer_6dof"]),
+    "kinematic_health": compute_kinematic_health(MACHINE_PRESETS["palletizer_6dof"]),
+}
 
 PORT = int(os.environ.get("PORT", 8000))
 UPLOADS_DIR = os.path.join(WORKSPACE_DIR, "uploads")
@@ -615,6 +629,12 @@ class DigitalTwinHTTPHandler(SimpleHTTPRequestHandler):
         if path == "/api/presets":
             return self._json_response(200, MACHINE_PRESETS)
 
+        if path == "/api/orchestra/status":
+            return self._json_response(200, LIVE_ENGINEERING_STATE)
+
+        if path == "/api/ros/topics":
+            return self._json_response(200, {"topics": LIVE_ENGINEERING_STATE["ros2_topics"]})
+
         if path == "/api/telemetry/audit":
             return self._json_response(200, {"events": AUDIT_LOGS[-200:]})
 
@@ -787,14 +807,20 @@ class DigitalTwinHTTPHandler(SimpleHTTPRequestHandler):
             return self._json_response(200, audit_ide_script(script))
 
         if path == "/api/physics/fury_simulate":
-            machine = str(payload.get("machine_name", "Unknown"))
-            log_wazuh_event("INFO", 6002, "PHYSICS_ENGINE", "FURY_TICK", f"Fury constraint tick for {machine}")
+            machine_data = payload.get("machine_data") or MACHINE_PRESETS["palletizer_6dof"]
+            machine = str(payload.get("machine_name") or machine_data.get("machine_name") or "Unknown")
+            payload_kg = float(payload.get("payload_kg", 2.5))
+            health = compute_kinematic_health(machine_data, payload_kg=payload_kg)
+            stress_mpa = round(24.0 + health["peak_torque_pct"] * 0.65, 2)
+            log_wazuh_event("INFO", 6002, "PHYSICS_ENGINE", "FURY_TICK", f"Fury constraint tick for {machine} ({stress_mpa} MPa)")
             return self._json_response(200, {
-                "engine": "fury-gl (analytical)",
-                "status": "stable",
-                "max_stress_mpa": round(34.2 + (len(machine) * 0.1), 2),
+                "engine": "fury-gl (harness-linked)",
+                "status": "stable" if health["iso_safety_level"] == "NOMINAL" else "warning",
+                "max_stress_mpa": stress_mpa,
+                "peak_torque_pct": health["peak_torque_pct"],
+                "kinematic_health": health,
                 "collision_detected": False,
-                "message": "Fury physics tick evaluated: 0 overlapping rigid bodies. Constraints satisfied.",
+                "message": f"Fury & Harness physics tick: ISO {health['iso_safety_level']}, Torque {health['peak_torque_pct']}%.",
             })
 
         if path == "/api/harness/run":
@@ -805,13 +831,30 @@ class DigitalTwinHTTPHandler(SimpleHTTPRequestHandler):
             ok, errs = validate_twin_schema(machine_data)
             if not ok:
                 return self._json_response(400, {"error": "; ".join(errs)})
+            payload_kg = float(payload.get("payload_kg", 2.5))
+            speed_mms = float(payload.get("speed_mms", 350.0))
+            joint_values = payload.get("joint_values") or {}
             report = run_full_harness(
                 machine_data,
-                payload_kg=float(payload.get("payload_kg", 2.5)),
+                payload_kg=payload_kg,
                 gravity=float(payload.get("gravity", 9.81)),
                 damping_scale=float(payload.get("damping_scale", 1.0)),
                 fault_injections=payload.get("fault_injections"),
             )
+            topics = build_ros2_topic_snapshot(
+                machine_data,
+                harness_report=report,
+                orchestra_report=LIVE_ENGINEERING_STATE.get("last_orchestra_report"),
+                is_estop=bool(payload.get("is_estop", False)),
+            )
+            health = compute_kinematic_health(
+                machine_data, joint_values=joint_values, speed_mms=speed_mms, payload_kg=payload_kg
+            )
+            report["ros2_topics"] = topics
+            report["kinematic_health"] = health
+            LIVE_ENGINEERING_STATE["last_harness_report"] = report
+            LIVE_ENGINEERING_STATE["ros2_topics"] = topics
+            LIVE_ENGINEERING_STATE["kinematic_health"] = health
             log_wazuh_event(
                 "INFO" if report["overall_status"] == "PASS" else "WARN",
                 7001,
@@ -820,6 +863,82 @@ class DigitalTwinHTTPHandler(SimpleHTTPRequestHandler):
                 f"Harness {report['overall_status']} for '{report['machine_name']}' ({report['summary']['passed']}/{report['summary']['checks_total']}).",
             )
             return self._json_response(200, report)
+
+        if path == "/api/orchestra/run":
+            machine_data = payload.get("machine_data")
+            if not machine_data:
+                preset_key = payload.get("preset", "palletizer_6dof")
+                machine_data = MACHINE_PRESETS.get(preset_key, MACHINE_PRESETS["palletizer_6dof"])
+            ok, errs = validate_twin_schema(machine_data)
+            if not ok:
+                return self._json_response(400, {"error": "; ".join(errs)})
+            api_key = payload.get("gemini_api_key") or SERVICE_CONFIG.get("gemini_api_key", "")
+            advisor = (lambda p: call_gemini_api(p, api_key, ANALYSIS_SYSTEM_PROMPT)) if api_key else None
+            orch = run_orchestra(
+                machine_data,
+                mission=str(payload.get("mission") or "Verify kinematic envelope, dynamics, safety interlocks, and ROS 2 sync"),
+                mode=str(payload.get("mode") or "rehearsal"),
+                payload_kg=float(payload.get("payload_kg", 2.5)),
+                speed_mms=float(payload.get("speed_mms", 350.0)),
+                gravity=float(payload.get("gravity", 9.81)),
+                damping_scale=float(payload.get("damping_scale", 1.0)),
+                joint_values=payload.get("joint_values") or {},
+                gemini_advisor=advisor,
+            )
+            LIVE_ENGINEERING_STATE["last_orchestra_report"] = orch
+            LIVE_ENGINEERING_STATE["last_harness_report"] = orch["harness_report"]
+            LIVE_ENGINEERING_STATE["ros2_topics"] = orch["ros2_topics"]
+            LIVE_ENGINEERING_STATE["kinematic_health"] = orch["kinematic_health"]
+            log_wazuh_event(
+                "INFO" if orch["harness_status"] == "PASS" else "WARN",
+                7101,
+                "ORCHESTRA_MAESTRO",
+                "ORCHESTRA_RUN",
+                orch["conductor_verdict"],
+            )
+            return self._json_response(200, orch)
+
+        if path == "/api/terminal/exec":
+            command = str(payload.get("command", ""))
+            machine_data = payload.get("machine_data")
+            if machine_data is not None:
+                ok, errs = validate_twin_schema(machine_data)
+                if not ok:
+                    return self._json_response(400, {"error": "; ".join(errs)})
+            api_key = payload.get("gemini_api_key") or SERVICE_CONFIG.get("gemini_api_key", "")
+            advisor = (lambda p: call_gemini_api(p, api_key, ANALYSIS_SYSTEM_PROMPT)) if api_key else None
+            res = execute_terminal_command(
+                command,
+                machine_data=machine_data,
+                physics_state=payload.get("physics") or {},
+                joint_values=payload.get("joint_values") or {},
+                gemini_advisor=advisor,
+            )
+            if "harness_report" in res:
+                LIVE_ENGINEERING_STATE["last_harness_report"] = res["harness_report"]
+            if "orchestra_report" in res:
+                LIVE_ENGINEERING_STATE["last_orchestra_report"] = res["orchestra_report"]
+            if "ros2_topics" in res:
+                LIVE_ENGINEERING_STATE["ros2_topics"] = res["ros2_topics"]
+            log_wazuh_event(
+                "INFO" if res.get("status") != "error" else "WARN",
+                6010,
+                "ENGINEERING_SHELL",
+                "TERMINAL_EXEC",
+                f"Executed harness command: {command[:80]}",
+            )
+            return self._json_response(200, res)
+
+        if path == "/api/engineering/export":
+            machine_data = payload.get("machine_data") or MACHINE_PRESETS.get(
+                payload.get("preset", "palletizer_6dof"), MACHINE_PRESETS["palletizer_6dof"]
+            )
+            ok, errs = validate_twin_schema(machine_data)
+            if not ok:
+                return self._json_response(400, {"error": "; ".join(errs)})
+            fmt = str(payload.get("format", "urdf"))
+            exp = validate_and_export(machine_data, fmt=fmt, payload_kg=float(payload.get("payload_kg", 2.5)))
+            return self._json_response(200, exp)
 
         if path == "/api/harness/import-csv":
             csv_text = str(payload.get("csv_text", ""))

@@ -153,6 +153,10 @@
           <i class="fa-regular fa-comment-dots"></i>
           <span>Task</span>
         </button>
+        <button class="nav-item" data-nav="orchestra" title="AI Multi-Agent Orchestra Conductor">
+          <i class="fa-solid fa-diagram-project"></i>
+          <span>Orchestra</span>
+        </button>
         <button class="nav-item" data-nav="cad" title="Generative CAD & Colab Ngrok Studio">
           <i class="fa-solid fa-cube"></i>
           <span>CAD</span>
@@ -443,7 +447,7 @@
                     <div class="sec-metric"><span class="sec-label">Singularity Margin</span><span class="sec-val green" id="singularityVal">48.5 mm</span></div>
                     <div class="sec-metric"><span class="sec-label">Torque Saturation</span><span class="sec-val blue" id="torqueSatVal">42.8%</span></div>
                     <div class="sec-metric"><span class="sec-label">Collision Envelope</span><span class="sec-val green" id="collisionStatusVal">CLEAR (0.18 m)</span></div>
-                    <div class="sec-metric"><span class="sec-label">E-Stop Interlock</span><span class="sec-val green">ARMED</span></div>
+                    <div class="sec-metric"><span class="sec-label">E-Stop Interlock</span><span class="sec-val green" id="eStopStatusVal">ARMED</span></div>
                   </div>
                   <div class="siem-rules-list">
                     <div class="siem-header">ACTIVE WAZUH SIEM MONITORING RULES</div>
@@ -454,6 +458,10 @@
                   <button class="secondary-action-btn" id="quickRunHarnessBtn" style="margin-bottom:6px;">
                     <i class="fa-solid fa-vial-circle-check"></i>
                     <span>RUN KINEMATIC & FAULT HARNESS</span>
+                  </button>
+                  <button class="secondary-action-btn" id="quickRunOrchestraBtn" style="margin-bottom:6px;">
+                    <i class="fa-solid fa-diagram-project"></i>
+                    <span>CONDUCT AI ORCHESTRA</span>
                   </button>
                   <button class="estop-btn" id="eStopBtn">
                     <i class="fa-solid fa-hand"></i>
@@ -797,9 +805,11 @@ print("Hunyuan3D Live URL:", public_url)</code></pre>
             <div class="ros-topics-table-wrap">
               <table class="dh-table">
                 <thead><tr><th>Topic</th><th>Message Type</th><th>Rate (Hz)</th><th>Status</th></tr></thead>
-                <tbody>
+                <tbody id="rosTopicsTableBody">
                   <tr><td class="text-cyan">/joint_states</td><td>sensor_msgs/JointState</td><td>500.0</td><td class="text-green">PUBLISHING</td></tr>
                   <tr><td class="text-cyan">/robot_description</td><td>std_msgs/String (URDF)</td><td>Latched</td><td class="text-green">READY</td></tr>
+                  <tr><td class="text-cyan">/harness/verification_report</td><td>std_msgs/String (JSON)</td><td>1.0</td><td class="text-cyan">STANDBY</td></tr>
+                  <tr><td class="text-cyan">/orchestra/conductor_cue</td><td>std_msgs/String (Bus)</td><td>10.0</td><td class="text-cyan">IDLE</td></tr>
                   <tr><td class="text-cyan">/camera/depth/image_raw</td><td>sensor_msgs/Image</td><td>60.0</td><td class="text-green">STREAMING</td></tr>
                   <tr><td class="text-cyan">/wazuh/safety_interlock</td><td>std_msgs/Bool</td><td>1000.0</td><td class="text-green">ARMED</td></tr>
                 </tbody>
@@ -919,11 +929,11 @@ print("Hunyuan3D Live URL:", public_url)</code></pre>
       </div>
 
       <!-- ===================================================================
-           VIEW 7: IDE & TERMINAL FACILITY
+           VIEW 7: IDE & ENGINEERING HARNESS TERMINAL
            =================================================================== -->
       <div class="scada-view" id="viewIde">
         <div class="view-header-strip">
-          <div class="view-title"><i class="fa-solid fa-terminal"></i> IN-BROWSER MONACO IDE & WAZUH SECURITY TERMINAL</div>
+          <div class="view-title"><i class="fa-solid fa-terminal"></i> IN-BROWSER MONACO IDE & ENGINEERING HARNESS TERMINAL</div>
           <div class="view-actions">
             <button class="primary-generate-btn" id="ideExecuteBtn"><i class="fa-solid fa-play"></i> Execute Script & Run Solver</button>
           </div>
@@ -934,10 +944,102 @@ print("Hunyuan3D Live URL:", public_url)</code></pre>
             <div class="panel-header"><i class="fa-brands fa-python"></i> Control Script Editor (Python / Fury API)</div>
             <div id="monacoEditorContainer" style="flex:1;width:100%;background:#0f172a;"></div>
           </div>
-          <!-- Terminal Output Container -->
-          <div class="scada-panel" style="display:flex;flex-direction:column;">
-            <div class="panel-header"><i class="fa-solid fa-server"></i> System Terminal & Wazuh Security Log</div>
-            <div id="ideTerminalOutput" style="flex:1;background:#000;color:#00ff00;font-family:var(--font-mono);font-size:12px;padding:12px;overflow-y:auto;white-space:pre-wrap;border-top:2px solid #334155;">System booted. Awaiting commands...</div>
+          <!-- Interactive Harness Terminal Container -->
+          <div class="scada-panel terminal-panel" style="display:flex;flex-direction:column;">
+            <div class="panel-header" style="justify-content:space-between;">
+              <span><i class="fa-solid fa-terminal"></i> Harness &amp; Engineering Command Terminal</span>
+              <span class="badge-pass" style="font-size:10px;">CONNECTED TO HARNESS &amp; ORCHESTRA</span>
+            </div>
+            <div class="terminal-quick-bar">
+              <button type="button" class="term-quick-btn" data-cmd="help">help</button>
+              <button type="button" class="term-quick-btn" data-cmd="status">status</button>
+              <button type="button" class="term-quick-btn" data-cmd="harness run">harness run</button>
+              <button type="button" class="term-quick-btn" data-cmd="orchestra run">orchestra run</button>
+              <button type="button" class="term-quick-btn" data-cmd="orchestra heal">orchestra heal</button>
+              <button type="button" class="term-quick-btn" data-cmd="ros topics">ros topics</button>
+              <button type="button" class="term-quick-btn" data-cmd="export urdf">export urdf</button>
+              <button type="button" class="term-quick-btn" data-cmd="inject-fault breach">inject-fault breach</button>
+              <button type="button" class="term-quick-btn" data-cmd="clear">clear</button>
+            </div>
+            <div id="ideTerminalOutput" style="flex:1;background:#020617;color:#a7f3d0;font-family:var(--font-mono);font-size:12px;padding:12px;overflow-y:auto;white-space:pre-wrap;border-top:1px solid #1e293b;">Factory Line 7 Engineering Terminal online.
+Connected subsystems: Verification Harness, Gazebo/Fury Physics, CRI Kinematics, ROS 2 Micro-DDS, Orchestra Conductor.
+Type 'help' or click any quick-command chip above.</div>
+            <form id="terminalCmdForm" class="terminal-input-bar">
+              <span class="terminal-prompt">twin@harness:~$</span>
+              <input type="text" id="terminalCmdInput" class="terminal-cmd-input" placeholder="harness run | orchestra heal | physics set --payload 10 | export urdf" autocomplete="off">
+              <button type="submit" class="primary-btn" id="terminalRunBtn"><i class="fa-solid fa-paper-plane"></i> Run</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 7B: AI AGENT ORCHESTRA CONDUCTOR
+           =================================================================== -->
+      <div class="scada-view" id="viewOrchestra">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-diagram-project"></i> AI AGENT ORCHESTRA • SYMPHONIC ENGINEERING CONDUCTOR</div>
+          <div class="view-actions" style="display:flex;gap:8px;">
+            <button class="secondary-btn" id="injectFaultDemoBtn"><i class="fa-solid fa-bug"></i> Inject Test Fault</button>
+            <button class="secondary-btn" id="runOrchestraBtn"><i class="fa-solid fa-play"></i> Conduct Rehearsal</button>
+            <button class="primary-generate-btn" id="autoHealOrchestraBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> Conduct &amp; Auto-Heal</button>
+          </div>
+        </div>
+
+        <div class="studio-card" style="margin-bottom:4px;">
+          <div class="orchestra-mission-row">
+            <label for="orchestraMissionInput" style="font-size:11px;font-weight:700;color:var(--cyan-primary);white-space:nowrap;">CONDUCTOR SCORE:</label>
+            <input type="text" id="orchestraMissionInput" class="scada-input" style="flex:1;" value="Verify kinematic envelope, dynamics torque, fault interlocks, and ROS 2 sync">
+          </div>
+          <div class="harness-score-strip" style="margin-top:8px;margin-bottom:0;">
+            <div class="h-metric"><span>Orchestra State:</span> <strong id="orchestraStatusBadge" class="badge-pass">READY</strong></div>
+            <div class="h-metric"><span>Harness Verdict:</span> <strong id="orchestraHarnessVal">4 / 4</strong></div>
+            <div class="h-metric"><span>Cycle Time:</span> <strong id="orchestraDurationVal">-- ms</strong></div>
+            <div class="h-metric" style="flex:1;min-width:220px;"><span>Maestro Finale:</span> <strong id="orchestraVerdictText">Awaiting conductor downbeat...</strong></div>
+          </div>
+        </div>
+
+        <!-- 5-Chair Symphonic Agent Stage -->
+        <div class="orchestra-stage-grid" id="orchestraStageGrid">
+          <div class="orchestra-chair" data-agent="conductor">
+            <div class="chair-head"><span class="chair-idx">I</span><strong>Maestro Conductor</strong><span class="chair-badge badge-pass">READY</span></div>
+            <div class="chair-role">Mission Decomposer &amp; Arbitrator</div>
+            <div class="chair-msg">Orchestrates cues between Kinematics, FEA, Safety, and Toolchain agents.</div>
+          </div>
+          <div class="orchestra-chair" data-agent="kinematics">
+            <div class="chair-head"><span class="chair-idx">II</span><strong>Genius Kitty CRI</strong><span class="chair-badge badge-pass">READY</span></div>
+            <div class="chair-role">Kinematics &amp; Trajectory Violin</div>
+            <div class="chair-msg">Validates DAG topology, Jacobian conditioning, and 50 Hz C1/C2 paths.</div>
+          </div>
+          <div class="orchestra-chair" data-agent="physics">
+            <div class="chair-head"><span class="chair-idx">III</span><strong>Gazebo / Fury Core</strong><span class="chair-badge badge-pass">READY</span></div>
+            <div class="chair-role">Dynamics &amp; FEA Stress Cello</div>
+            <div class="chair-msg">Solves gravitational/damping torques and ISO 10218-1 actuator saturation.</div>
+          </div>
+          <div class="orchestra-chair" data-agent="safety">
+            <div class="chair-head"><span class="chair-idx">IV</span><strong>Wazuh Guardian</strong><span class="chair-badge badge-pass">READY</span></div>
+            <div class="chair-role">Safety &amp; Fault Adversary Percussion</div>
+            <div class="chair-msg">Executes 2x overload, travel breach, E-Stop, and sensor dropout probes.</div>
+          </div>
+          <div class="orchestra-chair" data-agent="toolchain">
+            <div class="chair-head"><span class="chair-idx">V</span><strong>ArtistKitty Toolchain</strong><span class="chair-badge badge-pass">READY</span></div>
+            <div class="chair-role">CAD, Inertia &amp; ROS 2 Brass</div>
+            <div class="chair-msg">Calibrates inertia tensors and syncs URDF + ROS 2 Micro-DDS topics.</div>
+          </div>
+        </div>
+
+        <div class="orchestra-details-grid">
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-comments"></i> Live Inter-Agent Cue Bus</div>
+            <div id="orchestraBusStream" class="orchestra-bus-stream">
+              <div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">Run Conduct Rehearsal or Auto-Heal to observe agent-to-agent cues...</div>
+            </div>
+          </div>
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-screwdriver-wrench"></i> Engineering Repairs &amp; Harness Sync</div>
+            <div id="orchestraHealSummary" class="orchestra-bus-stream">
+              <div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">No trajectory or load repairs needed while nominal.</div>
+            </div>
           </div>
         </div>
       </div>
