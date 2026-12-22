@@ -1,11 +1,16 @@
 # Factory Line 7 — Universal Digital Twin Harness
 
-A real-time WebGL + Rapier3D Digital Twin proving ground, Symphonic Multi-Agent AI Orchestra, Engineering Bridge, Interactive Terminal, and Verification Test Harness for industrial robotics and autonomous machines.
+A real-time WebGL + Rapier3D Digital Twin proving ground, **Model Context Protocol (MCP)** server, Symphonic Multi-Agent AI Orchestra, Engineering Bridge, Interactive Terminal, and Verification Test Harness for industrial robotics and autonomous machines.
 
 ---
 
 ## Key Capabilities
 
+- **MCP Agent Integration Layer (`mcp_server/`)**:
+  - Typed, JSON-Schema-validated **MCP Python SDK (`MCPServer`)** exposing `create_twin(spec)`, `get_state(twin_id)`, `run_simulation(twin_id, params, duration)`, `validate(twin_id, criteria)`, `teardown(twin_id)`, `replay_trace(trace)`, `list_backends()`, `orchestrate_twin(...)`, plus trace resource `twin://{twin_id}/trace`.
+  - **Eclipse Ditto-style State & Policy Core**: Explicit separation of `reported` vs `desired` states, monotonic revisioning, and `TwinPolicy` (`allow_read` / `allow_write` / `allow_execute`) access control.
+  - **Pluggable Simulation Backends (`BackendRegistry` & `SimulationBackend` Protocol)**: Ships with deterministic `analytical` and `kinematic_trajectory` adapters and supports registering external FMI, PySim, MuJoCo, or custom solvers without changing core validators.
+  - **LangGraph-style Episode Checkpointing & SimTwin Drift**: Records immutable hashed checkpoints and portable JSON `EpisodeTrace` artifacts for deterministic replay testing.
 - **5 Built-in Machine Digital Twins** (`harness/presets.py`):
   - **6-DoF Heavy Palletizer Arm** (`palletizer_6dof`) — conveyor-to-bin pick-and-place cell with gripper actuation
   - **3-Axis Precision CNC Gantry** (`gantry_cnc_3axis`) — Cartesian gantry with prismatic axes and high-speed spindle
@@ -13,81 +18,70 @@ A real-time WebGL + Rapier3D Digital Twin proving ground, Symphonic Multi-Agent 
   - **4-DoF High-Speed SCARA Cell** (`scara_cell`) — rapid planar electronics pick-and-place cell
   - **6-Rotor Heavy-Lift Hexacopter** (`hexacopter_drone`) — autonomous industrial aerial inspection platform
 - **AI Multi-Agent Orchestra (`harness/orchestra.py` + Orchestra View)**:
-  - Coordinated 5-chair engineering ensemble executing in sequenced movements with an inter-agent cue bus:
-    1. **Maestro Conductor** — mission planning, movement gating & final harmony verdict (with optional Gemini Robotics ER 2 advisor hook)
-    2. **Genius Kitty CRI** — kinematic DAG topology, Jacobian manipulability & 50 Hz C1/C2 trajectory path auditing
-    3. **Gazebo / Fury Core** — rigid-body payload dynamics, damping & FEA torque saturation
-    4. **Wazuh Guardian** — adversarial fault probes (2x overload, +15° travel breach, E-Stop 1-tick drop, sensor dropout)
-    5. **ArtistKitty Toolchain** — inertia tensor calibration, URDF/SDF export verification & ROS 2 Micro-DDS topic sync
-  - **Auto-Heal Mode (`orchestra heal`)**: Automatically clamps out-of-range joint targets within safe 14% margins, normalizes non-monotonic timestamps, derates overloaded payloads, recalculates inertia diagonals, and re-verifies `PASS (4/4)`.
+  - Coordinated 5-chair engineering ensemble (**Maestro Conductor**, **Genius Kitty CRI**, **Gazebo / Fury Core**, **Wazuh Guardian**, **ArtistKitty Toolchain**) with inter-agent cue bus and **`Auto-Heal`** repair mode.
 - **Interactive Engineering & Harness Terminal (`harness/shell.py` + IDE Terminal Tab)**:
-  - Safe whitelisted shell connecting every engineering tool with the Verification Harness — available both inside the **IDE & Terminal** dashboard tab (`POST /api/terminal/exec`) and natively in your OS shell (`python -m harness.shell`).
-  - Supports command history (`ArrowUp`/`ArrowDown`), `Tab` autocomplete, quick-command chips, live 3D scene synchronization, physics overrides (`physics set`), joint commands (`joint set`), fault injection (`inject-fault`), harness-gated exports (`export urdf|sdf|json`), ROS 2 inspection (`ros topics`), and `orchestra run` / `orchestra heal`.
-- **Engineering Bridge & 3D WebGL Cockpit (`harness/engineering.py`, `app.js`, `index.html`, `styles.css`)**:
-  - Live **ROS 2 Micro-DDS Topic Monitor** (`GET /api/ros/topics`) publishing `/joint_states`, `/robot_description`, `/harness/verification_report`, `/orchestra/conductor_cue`, `/camera/depth/image_raw`, and `/wazuh/safety_interlock`.
-  - **Rapier3D Kinematic Collider Sync**, workpiece pick-and-place physics (`IDLE_ON_CONVEYOR -> GRASPED -> FREE_FALL -> PLACED_IN_BIN`), red emissive collision highlighting, and dynamic **3D Corrugated Cable Harness Dress-Pack**.
-  - **SDG CSV Trajectory Importer**, **CAD Studio** (`.glb`, `.gltf`, `.obj`, `.stl` hot-swapping), and **URDF / SDFormat / JSON / GLB / OBJ** exporters.
-- **Security Hardening** (`ui_server.py`):
-  - Localhost-first CORS policy (`CORS_ALLOW_ORIGINS` env configurable), RFC1918/link-local SSRF blocking, regex-validated `uploads/` confinement (25 MB limit), AST sandbox on Python IDE scripts (`audit_ide_script`), HTTP 403 block on `.factory_config.json`/`.env*`/`.git`, whitelisted non-shell terminal command parser, and DOM XSS escaping.
+  - Safe whitelisted shell connecting every engineering tool with the Verification Harness — available both inside the **IDE & Terminal** dashboard tab (`POST /api/terminal/exec`) and CLI REPL (`python -m harness.shell`).
+- **3D WebGL Cockpit & Engineering Bridge (`harness/engineering.py`, `app.js`, `index.html`, `ui_server.py`)**:
+  - Live **ROS 2 Micro-DDS Topic Monitor**, **Rapier3D Kinematic Collider Sync**, workpiece pick-and-place physics, red emissive collision highlighting, **3D Corrugated Cable Harness Dress-Pack**, **SDG CSV Importer**, CAD Studio (`.glb`/`.gltf`/`.obj`/`.stl`), and URDF / SDFormat exporters.
 
 ---
 
 ## Architecture
 
+See [PROPOSAL.md](PROPOSAL.md) for the complete architecture audit, coupling analysis, and reference comparison (Eclipse Ditto, OpenTwins, SimTwin, LangGraph, MCP).
+
 ```mermaid
-flowchart LR
-    TERM["Interactive Terminal (Web UI / CLI Shell)"] --> API["ui_server.py + harness/shell.py"]
-    ORCH["AI Agent Orchestra (5 Coordinated Agents)"] --> ENG["harness/engineering.py (ROS 2, URDF/SDF, Inertia, Health)"]
-    ORCH --> VAL["harness/validators.py (DAG, 50Hz C1/C2, FEA, Fault Probes)"]
+flowchart TB
+    HOST["AI Agent Hosts (Claude / Cursor / LangGraph)"] <-->|MCP stdio / HTTP| MCP["mcp_server/ (MCPServer + Pydantic JSON Schemas)"]
+    MCP --> STORE["TwinStore (Ditto Reported/Desired + Policy + Checkpoints + Drift)"]
+    STORE <--> BACKENDS["BackendRegistry (Analytical | Kinematic | FMI / MuJoCo / Custom)"]
+    UI["3D WebGL Cockpit + Orchestra Stage + IDE Terminal"] -->|REST JSON| API["ui_server.py"]
+    TERM["Interactive Shell (harness/shell.py)"] --> ORCH["harness/orchestra.py"]
     API --> ORCH
-    API --> VAL
-    UI["3D Cockpit + Orchestra Stage + IDE Terminal"] -->|POST /api/terminal/exec & /api/orchestra/run| API
+    API --> ENG["harness/engineering.py (ROS 2, URDF/SDF, Inertia)"]
+    BACKENDS & ORCH & ENG --> VAL["harness/validators.py & harness/presets.py"]
 ```
 
 ---
 
 ## Quick Start
 
-### 1. Run the Interactive CLI Terminal Shell
-
-Requires Python 3.10+ (standard library only — zero mandatory external packages):
+### 1. Install Dependencies
 
 ```bash
-# Start interactive engineering & harness REPL
+pip install -r requirements.txt
+pip install -r requirements-dev.txt  # optional: pytest, hypothesis, mypy
+```
+
+### 2. Run the MCP Server
+
+```bash
+python -m mcp_server --transport stdio
+# Or Streamable HTTP transport:
+python -m mcp_server --transport streamable-http
+```
+
+### 3. Run Static Typing & Regression Test Suite
+
+```bash
+mypy --strict mcp_server harness
+pytest -v
+```
+
+### 4. Run the Interactive Engineering CLI or Web Dashboard
+
+```bash
+# Interactive Engineering & Harness Terminal REPL
 python -m harness.shell
 
-# Or run a single command directly
-python -m harness.shell -c "orchestra run"
-python -m harness.shell -c "orchestra heal"
-```
-
-### 2. Run the Batch Verification CLI
-
-```bash
+# Batch verification across all 5 machine presets
 python -m harness.runner --all --format markdown
-python -m harness.runner --preset palletizer_6dof --payload 12.0
-```
 
-### 3. Launch the Interactive 3D Web Dashboard & Orchestra UI
-
-```bash
+# Full 3D WebGL Cockpit, Orchestra & Terminal UI
 python ui_server.py
 ```
 
 Open **`http://127.0.0.1:8088`** in your browser.
-- Use the **Orchestra** sidebar tab to conduct multi-agent rehearsals, inject faults, and run **Conduct & Auto-Heal**.
-- Use the **IDE** sidebar tab for the live interactive engineering command terminal (`twin@harness:~$`) alongside the Monaco Python editor.
-
-Optional environment variables:
-- `PORT` (default `8088`)
-- `BIND_HOST` (default `127.0.0.1`)
-- `CORS_ALLOW_ORIGINS` (comma-separated allowlist for cross-origin dashboards)
-
-### 4. Run the Automated Test Suite
-
-```bash
-python -m unittest discover -s tests -v
-```
 
 ---
 
@@ -95,27 +89,32 @@ python -m unittest discover -s tests -v
 
 ```text
 UniversalDigitalTwinHarness/
-├── .github/workflows/ci.yml           # Automated CI verification workflow
-├── harness/
+├── .github/workflows/ci.yml           # Automated CI: mypy --strict, pytest, CLI & Orchestra
+├── mcp_server/                        # Typed MCP Agent Integration Layer
 │   ├── __init__.py
-│   ├── engineering.py                 # ROS 2 topics, kinematic health, inertia & URDF/SDF bridge
-│   ├── importers.py                   # SDG CSV trajectory parser & JSON schema validator
-│   ├── orchestra.py                   # 5-agent Orchestra Conductor & Auto-Heal engine
-│   ├── presets.py                     # Canonical catalog of 5 digital twin machines
-│   ├── runner.py                      # Batch CLI verification runner
-│   ├── shell.py                       # Interactive Engineering & Harness Terminal shell
-│   └── validators.py                  # Kinematic tree, 50Hz C1/C2, ISO safety & fault probes
+│   ├── __main__.py                    # CLI launcher (`python -m mcp_server`)
+│   ├── backends.py                    # Pluggable SimulationBackend protocol & registry
+│   ├── models.py                      # Pydantic schemas (Ditto state, policy, traces, drift)
+│   ├── server.py                      # MCPServer tools & twin://{id}/trace resource
+│   └── store.py                       # Twin lifecycle, checkpoints & deterministic replay
+├── harness/                           # Core Verification, Orchestra, Bridge & Shell
+│   ├── engineering.py
+│   ├── importers.py
+│   ├── orchestra.py
+│   ├── presets.py
+│   ├── runner.py
+│   ├── shell.py
+│   └── validators.py
 ├── tests/
-│   ├── test_harness.py                # Unit & adversarial fault-injection tests
-│   ├── test_orchestra_and_terminal.py # Engineering bridge, Orchestra Auto-Heal & shell tests
+│   ├── test_harness.py                # Validator & SDG CSV unit tests
+│   ├── test_mcp_regression.py         # pytest + hypothesis MCP determinism & trace replay
+│   ├── test_orchestra_and_terminal.py # Engineering bridge, Orchestra & shell tests
 │   └── test_server.py                 # HTTP API, AST sandbox, SSRF, upload & DOM checks
-├── app.js                             # Three.js scene, Rapier3D physics, Orchestra & Terminal UI
-├── index.html                         # SCADA Digital Twin, Orchestra & Terminal cockpit
-├── styles.css                         # Dark telemetry, Orchestra & Terminal theme
+├── PROPOSAL.md                        # Systems Architecture Audit & Target Design Spec
+├── app.js / index.html / styles.css   # Three.js cockpit, Orchestra view & Web Terminal
 ├── ui_server.py                       # Threaded Python HTTP server & security controls
-├── requirements.txt                   # Zero-dependency runtime specification
-├── LICENSE                            # Apache License 2.0
-└── .gitignore                         # Excludes secrets (.factory_config.json, .env*) & artifacts
+├── requirements.txt
+└── requirements-dev.txt
 ```
 
 ---

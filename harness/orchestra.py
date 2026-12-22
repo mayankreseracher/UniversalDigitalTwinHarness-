@@ -136,7 +136,7 @@ def run_orchestra(
     movements: List[Dict[str, Any]] = []
     agent_bus: List[Dict[str, str]] = []
 
-    def emit_bus(sender: str, recipient: str, cue: str, detail: str):
+    def emit_bus(sender: str, recipient: str, cue: str, detail: str) -> None:
         agent_bus.append(
             {
                 "sender": sender,

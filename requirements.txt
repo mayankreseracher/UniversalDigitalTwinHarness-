@@ -1,3 +1,4 @@
-# Core runtime & verification harness (ui_server.py + harness/) require Python 3.10+ stdlib only.
-# Optional dev/lint tooling:
-# pytest>=8.0.0
+# Core HTTP server (ui_server.py) and Verification Harness (harness/) use Python 3.11+ stdlib only.
+# MCP Agent Integration Layer (mcp_server/) requires:
+mcp[cli]>=2.4.0
+pydantic>=2.12.0

@@ -36,7 +36,9 @@ def main() -> int:
         targets.append(twin)
     else:
         for key in MACHINE_PRESETS:
-            targets.append(get_preset(key))
+            preset_twin = get_preset(key)
+            if preset_twin is not None:
+                targets.append(preset_twin)
 
     reports = [run_full_harness(t, payload_kg=args.payload) for t in targets]
 

@@ -76,7 +76,10 @@ def execute_terminal_command(
     cmd = tokens[0].lower()
     args = tokens[1:]
 
-    twin = copy.deepcopy(machine_data) if machine_data else get_preset("palletizer_6dof")
+    raw_twin = copy.deepcopy(machine_data) if machine_data else get_preset("palletizer_6dof")
+    if raw_twin is None:
+        raw_twin = copy.deepcopy(MACHINE_PRESETS["palletizer_6dof"])
+    twin: Dict[str, Any] = raw_twin
     phys = dict(physics_state or {})
     phys.setdefault("gravity", -9.81)
     phys.setdefault("friction", 0.65)
@@ -420,7 +423,10 @@ def main() -> int:
     parser.add_argument("-c", "--command", help="Run a single command and exit")
     args = parser.parse_args()
 
-    twin = get_preset(args.preset) or get_preset("palletizer_6dof")
+    init_twin = get_preset(args.preset) or get_preset("palletizer_6dof")
+    if init_twin is None:
+        init_twin = copy.deepcopy(MACHINE_PRESETS["palletizer_6dof"])
+    twin: Dict[str, Any] = init_twin
     phys = {"gravity": -9.81, "friction": 0.65, "damping": 0.45, "payload_kg": 2.5, "speed_mms": 350.0}
     joints: Dict[str, float] = {}
 
