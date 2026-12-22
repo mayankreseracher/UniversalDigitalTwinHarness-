@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factory Line 7 • Universal Machine Proving Ground | AI Production Machines Agent</title>
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Three.js + Loaders & Exporters (Loaded Cleanly as Globals) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+
+  <!-- Rapier3D Physics Engine Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/+esm"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="scada-theme">
+  <!-- Top SCADA Ribbon / Header -->
+  <header class="scada-header">
+    <div class="header-left">
+      <div class="brand-badge">
+        <div class="cube-logo">
+          <i class="fa-solid fa-cubes"></i>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-wrap">
+            <span class="brand-title">Factory Line 7</span>
+            <span class="brand-sep">•</span>
+            <div class="preset-dropdown-wrap">
+              <button class="preset-select-btn" id="presetSelectBtn" title="Switch Machine Twin Preset">
+                <span id="currentPresetName">6-DoF Heavy Palletizer Arm</span>
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+              <div class="dropdown-menu" id="presetMenu">
+                <div class="dropdown-header">AI PRODUCTION MACHINE PRESETS</div>
+                <div class="dropdown-item active" data-preset="palletizer_6dof">
+                  <i class="fa-solid fa-robot"></i>
+                  <div>
+                    <div class="item-title">6-DoF Heavy Palletizer Arm</div>
+                    <div class="item-sub">Articulated Heavy Duty Pick & Place</div>
+                  </div>
+                </div>
+                <div class="dropdown-item" data-preset="gantry_cnc_3axis">
+                  <i class="fa-solid fa-industry"></i>
+                  <div>
+                    <div class="item-title">3-Axis Precision CNC Gantry</div>
+                    <div class="item-sub">Cartesian High-Torque Milling Bridge</div>
+                  </div>
+                </div>
+                <div class="dropdown-item" data-preset="quadruped_walker">
+                  <i class="fa-solid fa-paw"></i>
+                  <div>
+                    <div class="item-title">Apex-4 Agile Quadruped Robot</div>
+                    <div class="item-sub">12-DoF Dynamic Mobile Inspection</div>
+                  </div>
+                </div>
+                <div class="dropdown-item" data-preset="scara_cell">
+                  <i class="fa-solid fa-microchip"></i>
+                  <div>
+                    <div class="item-title">SCARA-4 High Speed Assembly Cell</div>
+                    <div class="item-sub">PCB Pick & Place & Micro-Insertion</div>
+                  </div>
+                </div>
+                <div class="dropdown-item" data-preset="hexacopter_drone">
+                  <i class="fa-solid fa-helicopter"></i>
+                  <div>
+                    <div class="item-title">AeroTwin Hexacopter Drone</div>
+                    <div class="item-sub">Multi-Rotor Autonomous Plant Inspection</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <!-- AI Agents & Ngrok Health Indicators -->
+      <div class="status-pill ai-agent-pill" id="geminiAgentPill" title="Gemini Robotics ER 2 Status">
+        <i class="fa-solid fa-brain status-icon-ai"></i>
+        <div class="status-info">
+          <span class="status-label">Gemini Brain</span>
+          <span class="status-val text-cyan" id="geminiStatusText">Active</span>
+        </div>
+      </div>
+
+      <div class="status-pill ngrok-pill" id="ngrokPill" title="Hunyuan3D Ngrok Colab Tunnel Status">
+        <i class="fa-solid fa-snowflake status-icon-ai"></i>
+        <div class="status-info">
+          <span class="status-label">Hunyuan3D</span>
+          <span class="status-val text-green" id="ngrokStatusText">Colab Live</span>
+        </div>
+      </div>
+
+      <div class="status-pill healthy">
+        <span class="pulse-dot"></span>
+        <div class="status-info">
+          <span class="status-label">Connection</span>
+          <span class="status-val">Healthy</span>
+        </div>
+      </div>
+
+      <div class="status-pill clock-pill">
+        <i class="fa-regular fa-clock clock-icon"></i>
+        <div class="status-info">
+          <span class="status-label">Simulation Time</span>
+          <span class="status-val" id="liveSimClock">14:27:36 UTC+2</span>
+        </div>
+      </div>
+
+      <button class="icon-btn" id="openConfigModalBtn" title="API Keys & Colab Ngrok Tunnel Setup">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+
+      <div class="operator-badge">
+        <div class="operator-avatar">
+          <i class="fa-solid fa-user-astronaut"></i>
+        </div>
+        <div class="operator-info">
+          <span class="operator-name">Cell Operator</span>
+          <span class="operator-role">Lead Architect</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main SCADA Layout Container -->
+  <div class="scada-container">
+    
+    <!-- Left Navigation Bar -->
+    <nav class="scada-sidebar">
+      <div class="nav-links">
+        <button class="nav-item active" data-nav="task" title="Task Composer">
+          <i class="fa-regular fa-comment-dots"></i>
+          <span>Task</span>
+        </button>
+        <button class="nav-item" data-nav="cad" title="Generative CAD & Colab Ngrok Studio">
+          <i class="fa-solid fa-cube"></i>
+          <span>CAD</span>
+        </button>
+        <button class="nav-item" data-nav="mesh" title="Mesh Topology & Kinematic Hierarchy">
+          <i class="fa-solid fa-shapes"></i>
+          <span>Mesh</span>
+        </button>
+        <button class="nav-item" data-nav="simulation" title="Physics & FEA Stress Testing">
+          <i class="fa-solid fa-atom"></i>
+          <span>Simulation</span>
+        </button>
+        <button class="nav-item" data-nav="vision" title="Multi-Sensor Vision & Thermal IR">
+          <i class="fa-solid fa-eye"></i>
+          <span>Vision</span>
+        </button>
+        <button class="nav-item" data-nav="ide" title="Terminal & IDE Facility">
+          <i class="fa-solid fa-terminal"></i>
+          <span>IDE</span>
+        </button>
+        <button class="nav-item" data-nav="audit" title="Wazuh SIEM Safety & ISO Compliance">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Audit</span>
+        </button>
+        <button class="nav-item" data-nav="export" title="Export Digital Twin Center">
+          <i class="fa-solid fa-file-export"></i>
+          <span>Export</span>
+        </button>
+      </div>
+
+      <!-- System Load Sparklines -->
+      <div class="sidebar-system-load">
+        <div class="load-header"><span>System Load</span></div>
+        <div class="load-metric">
+          <div class="metric-top"><span class="m-label">CPU</span><span class="m-val" id="cpuLoadVal">22%</span></div>
+          <canvas class="sparkline-canvas" id="sidebarCpuCanvas" width="90" height="18"></canvas>
+        </div>
+        <div class="load-metric">
+          <div class="metric-top"><span class="m-label">GPU</span><span class="m-val" id="gpuLoadVal">61%</span></div>
+          <canvas class="sparkline-canvas" id="sidebarGpuCanvas" width="90" height="18"></canvas>
+        </div>
+        <div class="load-metric">
+          <div class="metric-top"><span class="m-label">Memory</span><span class="m-val" id="memLoadVal">7.1 / 16 GB</span></div>
+          <canvas class="sparkline-canvas" id="sidebarMemCanvas" width="90" height="18"></canvas>
+        </div>
+        <div class="load-metric">
+          <div class="metric-top"><span class="m-label">Network</span><span class="m-val network-rate"><i class="fa-solid fa-arrow-down"></i> 68M <i class="fa-solid fa-arrow-up"></i> 12M</span></div>
+          <canvas class="sparkline-canvas" id="sidebarNetCanvas" width="90" height="18"></canvas>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Workspace Dynamic View Container -->
+    <main class="scada-workspace" id="mainWorkspace">
+      
+      <!-- ===================================================================
+           VIEW 1: TASK COMPOSER & 3D VIEWPORT (DEFAULT)
+           =================================================================== -->
+      <div class="scada-view active" id="viewTask">
+        
+        <!-- Task Composer Card -->
+        <section class="task-composer-card">
+          <div class="task-header">
+            <span class="section-tag"><i class="fa-solid fa-microchip"></i> TASK COMPOSER • GEMINI ROBOTICS ER 2 REASONING</span>
+            <span class="api-key-badge" id="apiKeyStatusBadge"><i class="fa-solid fa-key"></i> API Key Ready</span>
+          </div>
+          
+          <div class="task-input-row">
+            <div class="input-container">
+              <input type="text" id="taskPromptInput" placeholder="Describe arbitrary robot or production machine to synthesize..." value="Pick up the aluminum bracket from the conveyor and place it into the bin.">
+            </div>
+            <button class="primary-generate-btn" id="synthesizeTwinBtn">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Generate Twin</span>
+            </button>
+          </div>
+
+          <div class="task-chips-row">
+            <span class="chips-label">Examples:</span>
+            <div class="chips-list">
+              <button class="preset-chip active" data-prompt="Pick up the aluminum bracket from the conveyor and place it into the bin.">Pick and place</button>
+              <button class="preset-chip" data-prompt="Synthesize a 3-axis CNC gantry milling a titanium workpiece under high torque.">Screwdriving / CNC</button>
+              <button class="preset-chip" data-prompt="Palletize corrugated heavy boxes with 6-DoF vacuum gripper from high conveyor to pallet.">Palletize</button>
+              <button class="preset-chip" data-prompt="Weld seam tracking on automotive tubular steel chassis using robotic torch tool.">Weld seam tracking</button>
+              <button class="preset-chip" data-prompt="Apex-4 quadruped dynamic trot and obstacle traversal over rough industrial terrain.">Quadruped Scout</button>
+              <button class="preset-chip" data-prompt="AeroTwin hexacopter drone autonomous boiler plant thermal infrared inspection flight.">Drone Inspection</button>
+            </div>
+            <span class="chips-subtext">Natural language to digital twin</span>
+          </div>
+
+          <!-- Microservice Pipeline Status Ribbon -->
+          <div class="pipeline-status-ribbon">
+            <div class="pipeline-node" id="nodeGemini">
+              <div class="node-icon"><i class="fa-solid fa-brain"></i></div>
+              <div class="node-content">
+                <div class="node-title">Gemini Fleet Orchestrator</div>
+                <div class="node-sub">(ER 2 & 2.0 Flash)</div>
+                <div class="node-status running"><span class="mini-dot"></span> RUNNING</div>
+              </div>
+            </div>
+            
+            <div class="pipeline-node" id="nodeHunyuan">
+              <div class="node-icon"><i class="fa-solid fa-snowflake"></i></div>
+              <div class="node-content">
+                <div class="node-title">ArtistKitty / Hunyuan3D-2</div>
+                <div class="node-sub">Colab Ngrok Engine</div>
+                <div class="node-status progress">
+                  <span class="progress-text">GENERATING MESH</span>
+                  <span class="progress-pct" id="hunyuanPct">74%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="nodeCRI">
+              <div class="node-icon"><i class="fa-solid fa-draw-polygon"></i></div>
+              <div class="node-content">
+                <div class="node-title">Genius Kitty CRI</div>
+                <div class="node-sub">Kinematics Engine</div>
+                <div class="node-status connected"><span class="mini-dot"></span> CONNECTED</div>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="nodeGazebo">
+              <div class="node-icon"><i class="fa-solid fa-cubes-stacked"></i></div>
+              <div class="node-content">
+                <div class="node-title">Gazebo / ROS 2</div>
+                <div class="node-sub">Simulation Core</div>
+                <div class="node-status running"><span class="mini-dot"></span> RUNNING</div>
+              </div>
+            </div>
+
+            <div class="pipeline-node" id="nodeWebGL">
+              <div class="node-icon"><i class="fa-solid fa-display"></i></div>
+              <div class="node-content">
+                <div class="node-title">WebGL Twin</div>
+                <div class="node-sub">Visualisation</div>
+                <div class="node-status live"><span class="mini-dot"></span> LIVE</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Center 3D Viewport & Right Telemetry Split -->
+        <div class="viewport-telemetry-split">
+          
+          <!-- 3D Viewport -->
+          <section class="viewport-container" id="viewportWrapper">
+            <div id="threeCanvasContainer"></div>
+
+            <!-- Left Camera Floating Toolbar -->
+            <div class="camera-toolbar">
+              <button class="cam-btn active" id="btnOrbit" title="Orbit Control"><i class="fa-solid fa-arrows-spin"></i><span>Orbit</span></button>
+              <button class="cam-btn" id="btnPan" title="Pan Camera"><i class="fa-solid fa-arrows-up-down-left-right"></i><span>Pan</span></button>
+              <button class="cam-btn" id="btnZoom" title="Zoom In / Out"><i class="fa-solid fa-magnifying-glass-plus"></i><span>Zoom</span></button>
+              <button class="cam-btn" id="btnFit" title="Fit to Model Frame"><i class="fa-solid fa-expand"></i><span>Fit</span></button>
+              <button class="cam-btn" id="btnHome" title="Reset to Default View"><i class="fa-solid fa-house"></i><span>Home</span></button>
+            </div>
+
+            <!-- Picture-in-Picture Depth Sensor Display -->
+            <div class="depth-sensor-overlay" id="depthSensorWidget">
+              <div class="depth-header">
+                <span class="depth-title">DEPTH SENSOR (m)</span>
+                <span class="depth-scale-label">1.28m</span>
+              </div>
+              <div class="depth-canvas-wrap">
+                <canvas id="depthMapCanvas" width="220" height="110"></canvas>
+                <div class="depth-colormap-legend">
+                  <span class="legend-val">1.28</span>
+                  <span class="legend-val">0.96</span>
+                  <span class="legend-val">0.64</span>
+                  <span class="legend-val">0.32</span>
+                  <span class="legend-val">0.00</span>
+                </div>
+              </div>
+              <div class="depth-footer">
+                <select id="sensorSelect" class="sensor-mini-select">
+                  <option value="depth_cam">Depth Camera</option>
+                  <option value="rgb_cam">RGB Sensor</option>
+                  <option value="thermal">Thermal IR</option>
+                  <option value="lidar">LiDAR Pointcloud</option>
+                </select>
+                <label class="toggle-wrap" title="Toggle Colormap Overlay">
+                  <span>Overlay</span>
+                  <input type="checkbox" id="depthOverlayToggle" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Bottom Floating Toolbar -->
+            <div class="viewport-bottom-bar">
+              <div class="shading-modes-group">
+                <button class="mode-btn active" data-mode="solid" id="modeSolid"><i class="fa-solid fa-cube"></i> Solid</button>
+                <button class="mode-btn" data-mode="wireframe" id="modeWire"><i class="fa-solid fa-border-all"></i> Wireframe</button>
+                <button class="mode-btn" data-mode="xray" id="modeXray"><i class="fa-solid fa-bone"></i> X-Ray Kinematics</button>
+                <button class="mode-btn" data-mode="depth" id="modeDepth"><i class="fa-solid fa-rainbow"></i> Scientific Depth</button>
+              </div>
+
+              <div class="viewport-aux-controls">
+                <div class="sensor-badge" id="sensorIndicator">Sensors: Depth</div>
+                <button class="aux-btn" id="toggleHarnessBtn" title="Toggle Flex Cable Harness Dress Pack" style="color: var(--cyan-primary);"><i class="fa-solid fa-bezier-curve"></i></button>
+                <button class="aux-btn" id="toggleGizmoBtn" title="Toggle Transform Gizmo"><i class="fa-solid fa-up-down-left-right"></i></button>
+                <button class="aux-btn" id="toggleGridBtn" title="Toggle Factory Ground Grid"><i class="fa-solid fa-table-cells"></i></button>
+                <button class="aux-btn" id="screenshotBtn" title="Capture Viewport Screenshot"><i class="fa-solid fa-camera"></i></button>
+                <button class="aux-btn" id="fullscreenBtn" title="Fullscreen Viewport"><i class="fa-solid fa-maximize"></i></button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Telemetry & Actuation Panel -->
+          <aside class="scada-right-panel">
+            <div class="panel-tabs">
+              <button class="tab-btn active" data-tab="parameters">Parameters</button>
+              <button class="tab-btn" data-tab="safety">Safety</button>
+              <button class="tab-btn" data-tab="cri">CRI</button>
+              <button class="tab-btn" data-tab="model">Model</button>
+            </div>
+
+            <div class="tab-body">
+              <!-- Parameters Tab -->
+              <div class="tab-pane active" id="paneParameters">
+                <div class="param-card">
+                  <div class="card-head-row">
+                    <span class="card-heading">ROBOT STATE</span>
+                    <div class="state-mode-pill">
+                      <span class="mode-text">Cartesian</span>
+                      <i class="fa-solid fa-chevron-down"></i>
+                    </div>
+                  </div>
+                  
+                  <div class="cartesian-grid">
+                    <div class="cartesian-item"><span class="coord-name">X</span><span class="coord-val" id="cartX">582.4</span><span class="coord-unit">mm</span></div>
+                    <div class="cartesian-item"><span class="coord-name">Y</span><span class="coord-val" id="cartY">121.7</span><span class="coord-unit">mm</span></div>
+                    <div class="cartesian-item"><span class="coord-name">Z</span><span class="coord-val" id="cartZ">315.2</span><span class="coord-unit">mm</span></div>
+                    <div class="cartesian-item"><span class="coord-name">Rx</span><span class="coord-val" id="cartRx">-180.0</span><span class="coord-unit">°</span></div>
+                    <div class="cartesian-item"><span class="coord-name">Ry</span><span class="coord-val" id="cartRy">0.0</span><span class="coord-unit">°</span></div>
+                    <div class="cartesian-item"><span class="coord-name">Rz</span><span class="coord-val" id="cartRz">90.0</span><span class="coord-unit">°</span></div>
+                  </div>
+                </div>
+
+                <div class="param-sliders-block">
+                  <div class="slider-field">
+                    <div class="slider-meta"><span class="field-title">SPEED</span><span class="field-value"><span id="speedVal">350</span> mm/s</span></div>
+                    <div class="slider-input-wrap">
+                      <span class="limit-min">50</span>
+                      <input type="range" id="speedSlider" min="50" max="500" value="350" class="scada-range">
+                      <span class="limit-max">500</span>
+                    </div>
+                  </div>
+
+                  <div class="slider-field">
+                    <div class="slider-meta"><span class="field-title">PAYLOAD</span><span class="field-value"><span id="payloadVal">2.5</span> kg</span></div>
+                    <div class="slider-input-wrap">
+                      <span class="limit-min">0</span>
+                      <input type="range" id="payloadSlider" min="0" max="10" step="0.1" value="2.5" class="scada-range">
+                      <span class="limit-max">10</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="param-card">
+                  <div class="card-head-row">
+                    <span class="card-heading">JOINT POSITIONS</span>
+                    <span class="card-sub-info" id="dofIndicator">6-DoF Active</span>
+                  </div>
+                  <div class="joints-list-container" id="jointsContainer"></div>
+                </div>
+
+                <div class="param-actions">
+                  <button class="secondary-action-btn" id="recordWaypointBtn">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span>Record Waypoint</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Safety Tab -->
+              <div class="tab-pane" id="paneSafety">
+                <div class="safety-dashboard">
+                  <div class="safety-status-banner secure">
+                    <i class="fa-solid fa-shield-check"></i>
+                    <div>
+                      <div class="safety-title">ISO 10218-1 COMPLIANT</div>
+                      <div class="safety-sub">Class 4 / Performance Level e (PLe)</div>
+                    </div>
+                  </div>
+                  <div class="safety-metrics-grid">
+                    <div class="sec-metric"><span class="sec-label">Singularity Margin</span><span class="sec-val green" id="singularityVal">48.5 mm</span></div>
+                    <div class="sec-metric"><span class="sec-label">Torque Saturation</span><span class="sec-val blue" id="torqueSatVal">42.8%</span></div>
+                    <div class="sec-metric"><span class="sec-label">Collision Envelope</span><span class="sec-val green" id="collisionStatusVal">CLEAR (0.18 m)</span></div>
+                    <div class="sec-metric"><span class="sec-label">E-Stop Interlock</span><span class="sec-val green">ARMED</span></div>
+                  </div>
+                  <div class="siem-rules-list">
+                    <div class="siem-header">ACTIVE WAZUH SIEM MONITORING RULES</div>
+                    <div class="siem-rule-item"><span class="rule-id">Rule #1002</span><span class="rule-name">Kinematic Singularity Detection</span><span class="rule-badge active">ENFORCED</span></div>
+                    <div class="siem-rule-item"><span class="rule-id">Rule #1005</span><span class="rule-name">Joint Soft-Limit Overrun (85% Guard)</span><span class="rule-badge active">ENFORCED</span></div>
+                    <div class="siem-rule-item"><span class="rule-id">Rule #2004</span><span class="rule-name">Dynamic Envelope Intrusion Watch</span><span class="rule-badge active">ENFORCED</span></div>
+                  </div>
+                  <button class="secondary-action-btn" id="quickRunHarnessBtn" style="margin-bottom:6px;">
+                    <i class="fa-solid fa-vial-circle-check"></i>
+                    <span>RUN KINEMATIC & FAULT HARNESS</span>
+                  </button>
+                  <button class="estop-btn" id="eStopBtn">
+                    <i class="fa-solid fa-hand"></i>
+                    <span>EMERGENCY STOP (SAFETY INTERLOCK)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- CRI Tab -->
+              <div class="tab-pane" id="paneCRI">
+                <div class="cri-dashboard">
+                  <div class="cri-header"><span class="cri-title">GENIUS KITTY CRI CORE</span><span class="cri-status">FK/IK Solver 60 FPS</span></div>
+                  <div class="dh-matrix-wrap">
+                    <div class="dh-title">Denavit-Hartenberg (D-H) Parameter Matrix</div>
+                    <table class="dh-table" id="dhTable">
+                      <thead><tr><th>Joint</th><th>θ (deg)</th><th>d (m)</th><th>a (m)</th><th>α (deg)</th></tr></thead>
+                      <tbody id="dhTableBody"></tbody>
+                    </table>
+                  </div>
+                  <div class="jacobian-card">
+                    <div class="jac-title">End-Effector Jacobian & Manipulability</div>
+                    <div class="jac-meta"><span>Determinant det(J*J^T)</span><span id="jacDet">0.842</span></div>
+                    <div class="bar-track"><div class="bar-fill" id="jacBar" style="width: 84%;"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Model Tab -->
+              <div class="tab-pane" id="paneModel">
+                <div class="cad-synthesis-deck">
+                  <div class="cad-header"><span class="cad-title">HUNYUAN3D-2 / NGROK CAD BRIDGE</span></div>
+                  <div class="cad-form">
+                    <label>Generative Tooling / Workpiece CAD Prompt:</label>
+                    <textarea id="cadPromptInput" class="scada-textarea" rows="3">Industrial multi-suction cup vacuum matrix gripper with integrated digital pressure sensor and aluminum manifold</textarea>
+                    <button class="secondary-action-btn" id="generateCadMeshBtn">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i>
+                      <span>Synthesize & Hot-Swap GLB Mesh</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Bottom Multi-Timeline & Diagnostics Deck -->
+        <footer class="scada-bottom-deck">
+          <div class="deck-card timeline-card">
+            <div class="card-header-bar">
+              <div class="timeline-title-wrap">
+                <span class="tag-title">TIMELINE</span>
+                <span class="active-plan-name" id="activePlanName">Pick_and_place_v3</span>
+              </div>
+              <div class="timeline-time-readout">
+                <span id="currentTimeReadout">06.25</span> / <span id="totalTimeReadout">14.00 s</span>
+              </div>
+            </div>
+            <div class="timeline-track-wrap">
+              <input type="range" id="timelineScrubber" min="0" max="14.0" step="0.05" value="6.25" class="timeline-range">
+              <div class="timeline-ticks">
+                <span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span><span>12s</span><span>14s</span>
+              </div>
+            </div>
+            <div class="timeline-steps-deck" id="timelineStepsDeck"></div>
+            <div class="timeline-ctrl-bar">
+              <div class="playback-btns">
+                <button class="ctrl-btn" id="btnPrevKeyframe" title="Previous Step"><i class="fa-solid fa-backward-step"></i></button>
+                <button class="ctrl-btn primary-ctrl" id="btnPlayPause" title="Play / Pause Simulation"><i class="fa-solid fa-play" id="playIcon"></i></button>
+                <button class="ctrl-btn" id="btnNextKeyframe" title="Next Step"><i class="fa-solid fa-forward-step"></i></button>
+                <button class="ctrl-btn" id="btnResetTimeline" title="Reset to Start"><i class="fa-solid fa-rotate-left"></i></button>
+              </div>
+              <div class="speed-multiplier-group">
+                <button class="speed-btn" data-speed="0.5">0.5x</button>
+                <button class="speed-btn active" data-speed="1.0">1.0x</button>
+                <button class="speed-btn" data-speed="2.0">2.0x</button>
+                <button class="speed-btn" data-speed="5.0">5.0x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="deck-card event-log-card">
+            <div class="card-header-bar">
+              <span class="tag-title">EVENT LOG (WAZUH SIEM)</span>
+              <div class="log-filter-pills">
+                <button class="log-pill active" data-filter="ALL">All</button>
+                <button class="log-pill" data-filter="INFO">Info</button>
+                <button class="log-pill" data-filter="WARN">Warn</button>
+                <button class="log-pill" data-filter="ERROR">Error</button>
+              </div>
+              <button class="log-clear-btn" id="clearLogsBtn"><i class="fa-solid fa-trash"></i> Clear</button>
+            </div>
+            <div class="event-log-stream" id="eventLogStream"></div>
+          </div>
+
+          <div class="deck-card performance-card">
+            <div class="card-header-bar">
+              <span class="tag-title">PERFORMANCE</span>
+              <span class="fps-badge" id="liveFps">60 FPS</span>
+            </div>
+            <div class="perf-metrics-list">
+              <div class="perf-row"><div class="perf-meta"><span class="perf-name">GPU</span><span class="perf-val" id="perfGpuVal">22%</span></div><canvas class="perf-canvas" id="canvasGpu" width="180" height="24"></canvas></div>
+              <div class="perf-row"><div class="perf-meta"><span class="perf-name">CPU</span><span class="perf-val" id="perfCpuVal">61%</span></div><canvas class="perf-canvas" id="canvasCpu" width="180" height="24"></canvas></div>
+              <div class="perf-row"><div class="perf-meta"><span class="perf-name">Memory</span><span class="perf-val" id="perfMemVal">7.1%</span></div><canvas class="perf-canvas" id="canvasMem" width="180" height="24"></canvas></div>
+              <div class="perf-row"><div class="perf-meta"><span class="perf-name">Network</span><span class="perf-val" id="perfNetVal">33%</span></div><canvas class="perf-canvas" id="canvasNet" width="180" height="24"></canvas></div>
+            </div>
+          </div>
+
+          <div class="deck-card export-card">
+            <div class="card-header-bar"><span class="tag-title">EXPORT DIGITAL TWIN</span></div>
+            <div class="export-tiles-grid">
+              <button class="export-tile" id="exportGlbBtn"><div class="tile-icon"><i class="fa-solid fa-cube"></i></div><div class="tile-ext">.glb</div><div class="tile-label">3D Binary</div><i class="fa-solid fa-download download-icon"></i></button>
+              <button class="export-tile" id="exportObjBtn"><div class="tile-icon"><i class="fa-solid fa-draw-polygon"></i></div><div class="tile-ext">.obj</div><div class="tile-label">3D Model</div><i class="fa-solid fa-download download-icon"></i></button>
+              <button class="export-tile" id="exportSdfBtn"><div class="tile-icon"><i class="fa-solid fa-file-code"></i></div><div class="tile-ext">.sdf</div><div class="tile-label">Simulation</div><i class="fa-solid fa-download download-icon"></i></button>
+              <button class="export-tile" id="exportUrdfBtn"><div class="tile-icon"><i class="fa-solid fa-robot"></i></div><div class="tile-ext">.urdf</div><div class="tile-label">Robot Model</div><i class="fa-solid fa-download download-icon"></i></button>
+              <button class="export-tile special-veo" id="openVeoModalBtn"><div class="tile-icon"><i class="fa-solid fa-video"></i></div><div class="tile-ext">.mp4</div><div class="tile-label">Veo Video</div><i class="fa-solid fa-play-circle download-icon"></i></button>
+              <button class="export-tile" id="exportJsonBtn"><div class="tile-icon"><i class="fa-solid fa-file-lines"></i></div><div class="tile-ext">.json</div><div class="tile-label">Twin Tree</div><i class="fa-solid fa-download download-icon"></i></button>
+            </div>
+          </div>
+        </footer>
+
+      </div>
+
+      <!-- ===================================================================
+           VIEW 2: CAD SYNTHESIS & COLAB NGROK STUDIO
+           =================================================================== -->
+      <div class="scada-view" id="viewCad">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-cube"></i> GENERATIVE CAD LAYER • HUNYUAN3D-2 & NGROK BRIDGE</div>
+          <div class="view-actions">
+            <span class="status-indicator-badge live" id="cadEngineStatusBadge"><i class="fa-solid fa-circle-dot"></i> Colab Ngrok Connected</span>
+          </div>
+        </div>
+
+        <div class="cad-studio-grid">
+          <!-- Colab Ngrok Tunnel Setup Card -->
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-link"></i> Google Colab Ngrok Tunnel Connection</div>
+            <div class="form-row">
+              <label>Ngrok / Colab 3D Endpoint URL:</label>
+              <div class="input-with-btn">
+                <input type="text" id="ngrokStudioUrlInput" class="scada-input" placeholder="https://xxxx-xx-xx-xx.ngrok-free.app" value="http://localhost:8000/api/generate-cad-mesh">
+                <button class="secondary-btn" id="testNgrokStudioBtn"><i class="fa-solid fa-bolt"></i> Ping Test</button>
+              </div>
+              <span class="field-hint">Runs Hunyuan3D-2 or SDXL-Turbo on free GPU Colab instances with zero local GPU overhead.</span>
+            </div>
+
+            <div class="ngrok-guide-box">
+              <div class="guide-title"><i class="fa-solid fa-code"></i> 1-Click Colab Snippet</div>
+              <pre class="code-snippet"><code>!pip install -q hunyuan3d pyngrok
+from pyngrok import ngrok
+ngrok.set_auth_token("YOUR_TOKEN")
+public_url = ngrok.connect(8080)
+print("Hunyuan3D Live URL:", public_url)</code></pre>
+            </div>
+          </div>
+
+          <!-- Direct 3D CAD Upload Card -->
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-upload"></i> Direct 3D CAD Mesh Importer (.glb, .gltf, .obj, .stl)</div>
+            <div class="drag-drop-zone" id="cadDropZone">
+              <i class="fa-solid fa-cloud-arrow-up drop-icon"></i>
+              <div class="drop-text">Drag & Drop 3D CAD Asset Here</div>
+              <div class="drop-sub">or click to browse local filesystem</div>
+              <input type="file" id="cadFileInput" accept=".glb,.gltf,.obj,.stl" style="display:none;">
+            </div>
+            <div class="upload-meta" id="uploadedMeshMeta" style="display:none;">
+              <span>Loaded Asset: <strong id="uploadedFileName" class="text-cyan">gripper_v2.glb</strong></span>
+              <span id="uploadedFileSize">1.4 MB</span>
+            </div>
+          </div>
+
+          <!-- Prompt Synthesis & Hot-Swap Card -->
+          <div class="studio-card full-span">
+            <div class="card-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Prompt-to-3D Synthesis & Hot-Swap Tooling</div>
+            <div class="cad-prompt-composer">
+              <textarea id="studioCadPromptInput" class="scada-textarea" rows="2">Industrial high-torque pneumatic parallel gripper with knurled rubber fingers and aluminum housing</textarea>
+              <div class="cad-action-bar">
+                <div class="target-link-selector">
+                  <label>Target Rig Link:</label>
+                  <select id="cadTargetLinkSelect" class="sensor-mini-select">
+                    <option value="vacuum_gripper">vacuum_gripper (End-Effector)</option>
+                    <option value="wrist_yaw">wrist_yaw</option>
+                    <option value="z_spindle_quill">z_spindle_quill (CNC Spindle)</option>
+                    <option value="workpiece">workpiece (Conveyor Workpiece)</option>
+                  </select>
+                </div>
+                <button class="primary-generate-btn" id="synthesizeAndHotSwapBtn">
+                  <i class="fa-solid fa-bolt"></i> Synthesize & Hot-Swap onto Digital Twin
+                </button>
+              </div>
+            </div>
+
+            <div class="cad-preview-container">
+              <div id="cadMeshPreviewCanvas"></div>
+              <div class="preview-overlay-meta">
+                <span>PBR Surface: <strong>Metallic 0.9 / Roughness 0.2</strong></span>
+                <span>Geometry: <strong>3,420 Triangles</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 3: MESH TOPOLOGY & KINEMATICS HIERARCHY
+           =================================================================== -->
+      <div class="scada-view" id="viewMesh">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-shapes"></i> MESH TOPOLOGY & KINEMATIC TREE INSPECTOR</div>
+          <div class="view-actions">
+            <button class="secondary-btn" id="recalcInertiaBtn"><i class="fa-solid fa-calculator"></i> Recalculate Inertia Tensors</button>
+          </div>
+        </div>
+
+        <div class="mesh-inspector-grid">
+          <!-- Hierarchy Tree Card -->
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-sitemap"></i> Kinematic Hierarchy Graph</div>
+            <div class="kinematic-tree-view" id="kinematicTreeView">
+              <!-- Dynamically populated tree -->
+            </div>
+          </div>
+
+          <!-- Link Properties & Mesh Metrics -->
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-circle-nodes"></i> Link Mesh Metrics & Mass Properties</div>
+            <div class="link-details-panel" id="linkDetailsPanel">
+              <div class="detail-row"><span>Selected Link:</span><strong id="meshSelectedLinkName" class="text-cyan">shoulder_arm</strong></div>
+              <div class="detail-row"><span>Geometry Type:</span><span id="meshSelectedType">box</span></div>
+              <div class="detail-row"><span>Mass:</span><span id="meshSelectedMass">32.0 kg</span></div>
+              <div class="detail-row"><span>Inertia Diagonal [Ixx, Iyy, Izz]:</span><span id="meshSelectedInertia">[3.8, 0.6, 3.9] kg·m²</span></div>
+              <div class="detail-row"><span>Triangles:</span><span>1,240</span></div>
+              <div class="detail-row"><span>Material Shading:</span><span>Industrial Cast Aluminum PBR</span></div>
+            </div>
+
+            <div class="mesh-adjust-sliders">
+              <label>Wireframe Edge Density:</label>
+              <input type="range" class="scada-range" min="0" max="1" step="0.05" value="0.4" id="wireframeOpacitySlider">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 4: SIMULATION & FEA DYNAMIC STRESS TESTING
+           =================================================================== -->
+      <div class="scada-view" id="viewSimulation">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-atom"></i> GAZEBO / ROS 2 SIMULATION CORE & FEA STRESS ENGINE</div>
+          <div class="view-actions">
+            <span class="status-indicator-badge live"><i class="fa-solid fa-circle-dot"></i> ROS 2 Node Active (/joint_states @ 500Hz)</span>
+          </div>
+        </div>
+
+        <div class="sim-testing-grid">
+          <!-- Physics Engine Parameters -->
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-sliders"></i> Rigid-Body Physics Parameters</div>
+            <div class="sim-param-row">
+              <label>Gravity Vector (Gz):</label>
+              <input type="number" class="scada-input" value="-9.81" step="0.1" id="simGravityInput">
+            </div>
+            <div class="sim-param-row">
+              <label>Dynamic Friction Coeff (μ):</label>
+              <input type="number" class="scada-input" value="0.65" step="0.05" id="simFrictionInput">
+            </div>
+            <div class="sim-param-row">
+              <label>Joint Viscous Damping:</label>
+              <input type="number" class="scada-input" value="0.45" step="0.05" id="simDampingInput">
+            </div>
+            <button class="primary-btn full-w" id="applyPhysicsParamsBtn">Apply Physics Constraints</button>
+          </div>
+
+          <!-- Dynamic FEA Stress Heatmap -->
+          <div class="studio-card">
+            <div class="card-title"><i class="fa-solid fa-fire-flame-curved"></i> Finite Element Stress (FEA) Heatmap</div>
+            <p class="card-desc">Visualizes real-time mechanical torque strain, shear forces, and joint acceleration overruns.</p>
+            <div class="fea-status-meter">
+              <div class="fea-meta"><span>Peak Joint Stress Load:</span><strong class="text-green" id="feaPeakStress">42.8% (SAFE)</strong></div>
+              <div class="fea-bar-track"><div class="fea-bar-fill" id="feaBarFill" style="width: 42.8%;"></div></div>
+            </div>
+            <div class="fea-colormap-scale">
+              <span style="color:#10b981;">0% (Nominal)</span>
+              <span style="color:#f59e0b;">50% (Guard)</span>
+              <span style="color:#ef4444;">100% (Yield / Overload)</span>
+            </div>
+          </div>
+
+          <!-- Kinematic & Safety Test Harness Suite -->
+          <div class="studio-card full-span">
+            <div class="card-header-bar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span class="card-title"><i class="fa-solid fa-vial-circle-check"></i> Kinematic, Dynamics & Fault-Injection Test Harness</span>
+              <div style="display:flex;gap:8px;">
+                <button class="secondary-btn" id="downloadHarnessReportBtn"><i class="fa-solid fa-download"></i> Export Report JSON</button>
+                <button class="primary-generate-btn" id="runHarnessSuiteBtn"><i class="fa-solid fa-play"></i> Run Full Test Harness</button>
+              </div>
+            </div>
+
+            <div class="harness-fault-grid">
+              <label class="harness-chk"><input type="checkbox" id="faultOverloadChk" checked> <span>2x Payload Overload Probe</span></label>
+              <label class="harness-chk"><input type="checkbox" id="faultLimitChk" checked> <span>Joint Travel Breach Probe</span></label>
+              <label class="harness-chk"><input type="checkbox" id="faultEstopChk" checked> <span>E-Stop Zero-Velocity Interlock</span></label>
+              <label class="harness-chk"><input type="checkbox" id="faultSensorChk" checked> <span>Sensor Dropout Fallback Probe</span></label>
+            </div>
+
+            <div class="harness-score-strip">
+              <div class="h-metric"><span>Status:</span> <strong id="harnessOverallBadge" class="badge-pass">READY</strong></div>
+              <div class="h-metric"><span>Checks:</span> <strong id="harnessChecksSummary">0 / 4</strong></div>
+              <div class="h-metric"><span>Peak Torque:</span> <strong id="harnessPeakTorque">--%</strong></div>
+              <div class="h-metric"><span>Min Joint Margin:</span> <strong id="harnessJointMargin">--%</strong></div>
+            </div>
+
+            <div class="harness-results-list" id="harnessResultsList">
+              <div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">Click "Run Full Test Harness" to validate DAG topology, C0/C1/C2 continuity, ISO 10218-1 dynamics, and adversarial fault probes.</div>
+            </div>
+          </div>
+
+          <!-- SDG CSV Trajectory Importer -->
+          <div class="studio-card full-span">
+            <div class="card-header-bar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span class="card-title"><i class="fa-solid fa-file-csv"></i> Synthetic Data (SDG) CSV Trajectory Importer</span>
+              <div style="display:flex;gap:8px;">
+                <input type="file" id="sdgCsvFileInput" accept=".csv" style="display:none;">
+                <button class="secondary-btn" id="loadSdgFileBtn"><i class="fa-solid fa-upload"></i> Upload CSV File</button>
+                <button class="primary-btn" id="importSdgCsvBtn"><i class="fa-solid fa-bolt"></i> Parse & Load Trajectory</button>
+              </div>
+            </div>
+            <textarea id="sdgCsvInput" class="scada-textarea" rows="4" style="width:100%;font-family:var(--font-mono);font-size:10px;">timestamp_ms,j1,j2,j3,j4,j5,j6,gripper_state,step_name
+0,0,-20,30,-10,0,0,0,Home Ready
+2000,-45,15,30,-60,0,15,0,Approach Conveyor
+4000,-45,32,34,-75,0,15,1,Grasp Bracket
+6500,-20,-8,20,-35,10,0,1,Lift Clear
+9500,65,12,32,-50,-15,-30,1,Transfer Pallet
+12000,65,36,30,-75,-15,-30,0,Place In Tote
+14000,0,-20,30,-10,0,0,0,Return Home</textarea>
+          </div>
+
+          <!-- ROS 2 Live Topic Monitor -->
+          <div class="studio-card full-span">
+            <div class="card-title"><i class="fa-solid fa-network-wired"></i> ROS 2 Real-Time Micro-DDS Bridge Topics</div>
+            <div class="ros-topics-table-wrap">
+              <table class="dh-table">
+                <thead><tr><th>Topic</th><th>Message Type</th><th>Rate (Hz)</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="text-cyan">/joint_states</td><td>sensor_msgs/JointState</td><td>500.0</td><td class="text-green">PUBLISHING</td></tr>
+                  <tr><td class="text-cyan">/robot_description</td><td>std_msgs/String (URDF)</td><td>Latched</td><td class="text-green">READY</td></tr>
+                  <tr><td class="text-cyan">/camera/depth/image_raw</td><td>sensor_msgs/Image</td><td>60.0</td><td class="text-green">STREAMING</td></tr>
+                  <tr><td class="text-cyan">/wazuh/safety_interlock</td><td>std_msgs/Bool</td><td>1000.0</td><td class="text-green">ARMED</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 5: MULTI-SENSOR VISION & THERMAL IR SUITE
+           =================================================================== -->
+      <div class="scada-view" id="viewVision">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-eye"></i> MULTI-SENSOR PERCEPTION SUITE (RGB-D, THERMAL IR, LIDAR)</div>
+          <div class="view-actions">
+            <span class="status-indicator-badge live"><i class="fa-solid fa-camera"></i> 4 Perception Feeds Online</span>
+          </div>
+        </div>
+
+        <div class="vision-suite-grid">
+          <!-- Feed 1: RGB-D Depth Camera -->
+          <div class="vision-feed-card">
+            <div class="feed-header">
+              <span><i class="fa-solid fa-rainbow"></i> Wrist RGB-D Depth Camera (Turbo Colormap)</span>
+              <span class="badge-mini text-cyan">60 FPS</span>
+            </div>
+            <canvas id="visionDepthCanvas" width="360" height="200" class="vision-canvas"></canvas>
+            <div class="feed-footer">
+              <span>Range: 0.15m - 3.50m</span>
+              <span>Resolution: 1280x720</span>
+            </div>
+          </div>
+
+          <!-- Feed 2: Thermal Infrared (Ironbow Colormap) -->
+          <div class="vision-feed-card">
+            <div class="feed-header">
+              <span><i class="fa-solid fa-temperature-high"></i> FLIR Thermal IR (Motor Bearing Hotspots)</span>
+              <span class="badge-mini text-green">52.8 °C Max</span>
+            </div>
+            <canvas id="visionThermalCanvas" width="360" height="200" class="vision-canvas"></canvas>
+            <div class="feed-footer">
+              <span>Dynamic Range: 20°C - 85°C</span>
+              <span>Colormap: Ironbow PBR</span>
+            </div>
+          </div>
+
+          <!-- Feed 3: 3D LiDAR Pointcloud -->
+          <div class="vision-feed-card">
+            <div class="feed-header">
+              <span><i class="fa-solid fa-circle-dot"></i> Livox Mid-360 LiDAR Pointcloud</span>
+              <span class="badge-mini text-cyan">100k pts/s</span>
+            </div>
+            <canvas id="visionLidarCanvas" width="360" height="200" class="vision-canvas"></canvas>
+            <div class="feed-footer">
+              <span>FOV: 360° x 59°</span>
+              <span>Range: 0.2m - 50m</span>
+            </div>
+          </div>
+
+          <!-- Feed 4: Overhead Factory Optical Cam -->
+          <div class="vision-feed-card">
+            <div class="feed-header">
+              <span><i class="fa-solid fa-video"></i> Overhead Optical Inspection Camera</span>
+              <span class="badge-mini text-green">4K PBR</span>
+            </div>
+            <canvas id="visionOpticalCanvas" width="360" height="200" class="vision-canvas"></canvas>
+            <div class="feed-footer">
+              <span>Workcell Line 7 Bird's Eye</span>
+              <span>Exposure: Auto HDR</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 6: WAZUH SIEM SAFETY AUDIT & COMPLIANCE
+           =================================================================== -->
+      <div class="scada-view" id="viewAudit">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-shield-halved"></i> WAZUH SIEM INDUSTRIAL SAFETY & SECURITY COMMAND CENTER</div>
+          <div class="view-actions">
+            <button class="secondary-btn" id="exportAuditCsvBtn"><i class="fa-solid fa-file-csv"></i> Export Audit Log (CSV)</button>
+            <button class="secondary-btn" id="exportAuditJsonBtn"><i class="fa-solid fa-file-code"></i> Export JSON</button>
+          </div>
+        </div>
+
+        <div class="audit-dashboard-grid">
+          <!-- Compliance Scorecards -->
+          <div class="audit-score-card">
+            <div class="score-num text-green">100%</div>
+            <div class="score-title">ISO 10218-1</div>
+            <div class="score-sub">Industrial Robot Safety Standard</div>
+          </div>
+          <div class="audit-score-card">
+            <div class="score-num text-cyan">Class 4</div>
+            <div class="score-title">ISO 13849-1 (PLe)</div>
+            <div class="score-sub">Performance Level e Safety Circuit</div>
+          </div>
+          <div class="audit-score-card">
+            <div class="score-num text-green">0</div>
+            <div class="score-title">Safety Interlocks Tripped</div>
+            <div class="score-sub">Zero Zone Intrusions</div>
+          </div>
+
+          <!-- Live Searchable Audit Stream -->
+          <div class="studio-card full-span">
+            <div class="card-header-bar">
+              <span class="card-title"><i class="fa-solid fa-list-check"></i> Real-Time Wazuh Security & Kinematics Audit Stream</span>
+              <input type="text" id="auditSearchInput" class="scada-input" placeholder="Search rules, keywords, timestamps..." style="width: 280px;">
+            </div>
+            <div class="audit-stream-container" id="fullAuditStream">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 7: IDE & TERMINAL FACILITY
+           =================================================================== -->
+      <div class="scada-view" id="viewIde">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-terminal"></i> IN-BROWSER MONACO IDE & WAZUH SECURITY TERMINAL</div>
+          <div class="view-actions">
+            <button class="primary-generate-btn" id="ideExecuteBtn"><i class="fa-solid fa-play"></i> Execute Script & Run Solver</button>
+          </div>
+        </div>
+        <div class="ide-studio-grid">
+          <!-- Monaco Editor Container -->
+          <div class="scada-panel" style="display:flex;flex-direction:column;">
+            <div class="panel-header"><i class="fa-brands fa-python"></i> Control Script Editor (Python / Fury API)</div>
+            <div id="monacoEditorContainer" style="flex:1;width:100%;background:#0f172a;"></div>
+          </div>
+          <!-- Terminal Output Container -->
+          <div class="scada-panel" style="display:flex;flex-direction:column;">
+            <div class="panel-header"><i class="fa-solid fa-server"></i> System Terminal & Wazuh Security Log</div>
+            <div id="ideTerminalOutput" style="flex:1;background:#000;color:#00ff00;font-family:var(--font-mono);font-size:12px;padding:12px;overflow-y:auto;white-space:pre-wrap;border-top:2px solid #334155;">System booted. Awaiting commands...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VIEW 8: EXPORT DIGITAL TWIN CENTER
+           =================================================================== -->
+      <div class="scada-view" id="viewExport">
+        <div class="view-header-strip">
+          <div class="view-title"><i class="fa-solid fa-file-export"></i> UNIVERSAL EXPORT STUDIO • ROS 2, GAZEBO, THREE.JS, VEO</div>
+        </div>
+
+        <div class="export-studio-grid">
+          <div class="export-nav-tabs">
+            <button class="exp-tab-btn active" data-exptab="urdf">ROS / ROS 2 URDF</button>
+            <button class="exp-tab-btn" data-exptab="sdf">Gazebo SDFormat</button>
+            <button class="exp-tab-btn" data-exptab="json">Digital Twin Schema JSON</button>
+            <button class="exp-tab-btn" data-exptab="binary">GLB / OBJ 3D Models</button>
+            <button class="exp-tab-btn" data-exptab="veo">Google Veo Simulation MP4</button>
+          </div>
+
+          <div class="export-preview-container">
+            <div class="code-preview-card">
+              <div class="code-header">
+                <span id="exportCodeTitle">URDF (Unified Robot Description Format)</span>
+                <button class="secondary-btn" id="copyExportCodeBtn"><i class="fa-solid fa-copy"></i> Copy Code</button>
+              </div>
+              <pre class="export-code-block"><code id="exportCodeContent"><!-- Dynamically generated XML/JSON --></code></pre>
+              <div class="export-footer-actions">
+                <button class="primary-generate-btn" id="downloadCurrentExportBtn"><i class="fa-solid fa-download"></i> Download Export File</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- AI Services Command Center Modal -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fa-solid fa-plug-circle-bolt"></i> AI Services Command Center — API Keys & Integrations</div>
+        <button class="modal-close-btn" id="closeConfigModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:rgba(0,240,255,0.08);border:1px solid rgba(0,240,255,0.3);border-radius:8px;padding:10px 14px;margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:700;color:#00f0ff;margin-bottom:4px;"><i class="fa-solid fa-circle-info"></i> How API Keys Work</div>
+          <div style="font-size:10px;color:#94a3b8;line-height:1.5;">API keys are saved <strong>locally on your machine</strong> in <code>.factory_config.json</code> and on the server. They are never sent to any third party. Each service is tested live when you click <strong>Test Connection</strong>. Get your keys from: <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#38bdf8;">Google AI Studio</a> (Gemini) · <a href="https://platform.tripo3d.ai/" target="_blank" style="color:#38bdf8;">Tripo Platform Console</a> (3D Mesh) · Google Cloud Console (Veo)</div>
+        </div>
+
+        <!-- Gemini API Key -->
+        <div class="form-group" style="background:rgba(15,23,42,0.5);border:1px solid #1e293b;border-radius:8px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="margin:0;"><i class="fa-solid fa-brain" style="color:#00f0ff;"></i> <strong>Gemini Robotics ER 2</strong> — AI Agent Brain</label>
+            <span class="status-indicator-badge" id="geminiKeyStatus" style="font-size:9px;padding:2px 6px;">Not configured</span>
+          </div>
+          <input type="password" id="cfgGeminiKey" class="scada-input" placeholder="AIzaSy... (from Google AI Studio)" style="width:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <span class="field-hint">Powers: Machine decomposition, kinematic tree synthesis, physics constraints, trajectory planning</span>
+            <button class="secondary-action-btn" id="testGeminiBtn" style="padding:3px 8px;font-size:9px;"><i class="fa-solid fa-bolt"></i> Test Connection</button>
+          </div>
+          <div id="geminiTestResult" style="font-family:var(--font-mono);font-size:9px;color:#94a3b8;margin-top:4px;display:none;"></div>
+        </div>
+
+        <!-- Tripo AI API Key -->
+        <div class="form-group" style="background:rgba(15,23,42,0.5);border:1px solid #1e293b;border-radius:8px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="margin:0;"><i class="fa-solid fa-cube" style="color:#a855f7;"></i> <strong>Tripo AI v3</strong> — Text-to-3D Mesh Generation</label>
+            <span class="status-indicator-badge" id="tripoKeyStatus" style="font-size:9px;padding:2px 6px;">Not configured</span>
+          </div>
+          <input type="password" id="cfgTripoKey" class="scada-input" placeholder="tsk_... (from platform.tripo3d.ai)" style="width:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <span class="field-hint">Powers: Generate production-grade GLB/OBJ 3D meshes from text prompts for robot parts, grippers, tools</span>
+            <button class="secondary-action-btn" id="testTripoBtn" style="padding:3px 8px;font-size:9px;"><i class="fa-solid fa-bolt"></i> Test Connection</button>
+          </div>
+          <div id="tripoTestResult" style="font-family:var(--font-mono);font-size:9px;color:#94a3b8;margin-top:4px;display:none;"></div>
+        </div>
+
+        <!-- Ngrok Colab URL -->
+        <div class="form-group" style="background:rgba(15,23,42,0.5);border:1px solid #1e293b;border-radius:8px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="margin:0;"><i class="fa-solid fa-snowflake" style="color:#38bdf8;"></i> <strong>Ngrok Colab Tunnel</strong> — Hunyuan3D / Custom GPU</label>
+            <span class="status-indicator-badge" id="ngrokKeyStatus" style="font-size:9px;padding:2px 6px;">Not configured</span>
+          </div>
+          <input type="text" id="cfgHunyuanUrl" class="scada-input" placeholder="https://xxxx-xx-xx-xx.ngrok-free.app" style="width:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <span class="field-hint">Powers: Run Hunyuan3D-2, SDXL-Turbo, or any custom model on free Google Colab GPU via Ngrok public URL</span>
+            <button class="secondary-action-btn" id="testNgrokConfigBtn" style="padding:3px 8px;font-size:9px;"><i class="fa-solid fa-bolt"></i> Test Connection</button>
+          </div>
+          <div id="ngrokTestResult" style="font-family:var(--font-mono);font-size:9px;color:#94a3b8;margin-top:4px;display:none;"></div>
+        </div>
+
+        <!-- Veo API Key -->
+        <div class="form-group" style="background:rgba(15,23,42,0.5);border:1px solid #1e293b;border-radius:8px;padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label style="margin:0;"><i class="fa-solid fa-video" style="color:#f59e0b;"></i> <strong>Google Veo</strong> — Synthetic Video Verification</label>
+            <span class="status-indicator-badge" id="veoKeyStatus" style="font-size:9px;padding:2px 6px;">Not configured</span>
+          </div>
+          <input type="password" id="cfgVeoKey" class="scada-input" placeholder="Vertex AI / Veo API Key" style="width:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <span class="field-hint">Powers: Photo-realistic synthetic video of robot under dynamic stress for physics verification</span>
+            <span style="font-size:8px;color:#64748b;">Requires Vertex AI OAuth (stored for future)</span>
+          </div>
+        </div>
+
+        <!-- Wazuh -->
+        <div class="form-group" style="background:rgba(15,23,42,0.5);border:1px solid #1e293b;border-radius:8px;padding:10px 12px;">
+          <label><i class="fa-solid fa-shield-halved" style="color:#10b981;"></i> <strong>Wazuh SIEM</strong> — Safety Audit Endpoint</label>
+          <input type="text" id="cfgWazuhUrl" class="scada-input" placeholder="http://localhost:8000/api/telemetry/audit" style="width:100%;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="secondary-btn" id="testAllServicesBtn"><i class="fa-solid fa-satellite-dish"></i> Test All Services</button>
+        <button class="secondary-btn" id="cancelConfigBtn">Cancel</button>
+        <button class="primary-btn" id="saveConfigBtn"><i class="fa-solid fa-floppy-disk"></i> Save All Keys & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Veo Physics Verification Modal -->
+  <div class="modal-backdrop" id="veoModal">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fa-solid fa-video"></i> Google Veo Physics Verification Node</div>
+        <button class="modal-close-btn" id="closeVeoModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="veo-split-view">
+          <div class="veo-player-container">
+            <div class="video-overlay-header">
+              <span class="live-rec-badge"><span class="rec-dot"></span> VEO SYNTHETIC RUN • 1080P 60FPS</span>
+              <span class="res-badge" id="veoSimId">SIM #9420A</span>
+            </div>
+            <canvas id="veoSyntheticVideoCanvas" width="640" height="360" class="veo-canvas"></canvas>
+            <div class="video-overlay-footer">
+              <span id="veoTimestamp">00:06.25 / 00:14.00</span>
+              <span class="stress-badge" id="veoStressIndicator">Peak Stress: 74.2% (SAFE)</span>
+            </div>
+          </div>
+
+          <div class="veo-metrics-panel">
+            <div class="veo-prompt-card">
+              <div class="sec-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Synthesized Veo Simulation Prompt</div>
+              <p class="veo-prompt-text" id="veoPromptDisplay">Cinematic photorealistic 8k video of an industrial 6-DoF robotic palletizer arm rapidly grasping an aluminum stamped bracket from a moving conveyor. Sparks, reflections on brushed metal, high-precision motion blur, ambient factory lighting with safety laser curtains.</p>
+            </div>
+
+            <div class="veo-stress-results">
+              <div class="sec-title"><i class="fa-solid fa-chart-line"></i> Dynamic Stress & Physical QA Report</div>
+              <div class="qa-grid">
+                <div class="qa-item"><span class="qa-lbl">Resonance Freq:</span><span class="qa-val">18.5 Hz (PASS)</span></div>
+                <div class="qa-item"><span class="qa-lbl">Vibration RMS:</span><span class="qa-val">0.042 g</span></div>
+                <div class="qa-item"><span class="qa-lbl">Thermal Hotspot:</span><span class="qa-val">52.8 °C</span></div>
+                <div class="qa-item"><span class="qa-lbl">Safety Rating:</span><span class="qa-val green">Class 4 / PLe</span></div>
+              </div>
+            </div>
+
+            <button class="primary-btn full-w" id="retriggerVeoBtn">
+              <i class="fa-solid fa-arrows-rotate"></i> Re-Render Synthetic Stress Test Run
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="secondary-btn" id="downloadVeoReportBtn"><i class="fa-solid fa-file-pdf"></i> Export QA Report</button>
+        <button class="primary-btn" id="downloadVeoMp4Btn"><i class="fa-solid fa-download"></i> Download Synthetic MP4</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Main Application Script -->
+  <script src="app.js"></script>
+</body>
+</html>

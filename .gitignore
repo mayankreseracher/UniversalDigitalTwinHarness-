@@ -1,0 +1,26 @@
+# Secrets & local runtime configs (NEVER commit)
+.factory_config.json
+.env
+.env.*
+!.env.example
+
+# Uploaded & generated binary CAD assets
+uploads/
+
+# Python build & cache artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Editor & OS metadata
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

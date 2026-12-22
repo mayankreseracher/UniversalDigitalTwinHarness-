@@ -1,0 +1,3 @@
+# Core runtime & verification harness (ui_server.py + harness/) require Python 3.10+ stdlib only.
+# Optional dev/lint tooling:
+# pytest>=8.0.0
